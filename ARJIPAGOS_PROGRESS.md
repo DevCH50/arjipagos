@@ -79,7 +79,7 @@ quede nada del anterior. Releer al entrar ya funcionaba; lo que fallaba era lo q
   tomó por un fallo de red. Ahora empaqueta también la R46 (`ConfianzaTls`, asset, tests).
 - **Flutter 3.50.1** en la Linux y parches compatibles (`flutter_bloc` 9.1.2, `pdfx` 2.11.1,
   `local_auth_android` 2.3.1, `bloc_test` 10.0.1…). Los saltos mayores siguen bloqueados, por lo
-  que dice CLAUDE.md. **La Mac tiene que pasar a 3.50.1.** Liquid Glass: sigue sin haberlo.
+  que dice CLAUDE.md. **La Mac pasó a 3.50.1 el 2026-12-04.** Liquid Glass: sigue sin haberlo.
 - Suite: **1259 en verde, sin ningún fallo**.
 - **Commit `c5b14bd`, subido a `main`.** APK (64.8 MB) y AAB (64.4 MB) de release generados en la
   Linux; `verificar_edge_to_edge_dex.sh` pasa en los dos y las dos raíces van dentro del APK. El
@@ -90,9 +90,12 @@ quede nada del anterior. Releer al entrar ya funcionaba; lo que fallaba era lo q
   muestra «Campos incompletos». Los dos quedan con el release y la sesión de CATutorP533.
 - **Sin probar en Android 7:** el emulador necesita KVM y la VM de Homestead lo ocupa. Para
   probarlo hay que suspender la VM (`vagrant suspend`) y reanudarla después.
-- **Falta:** subir el AAB a Play; en la Mac, `flutter upgrade` a 3.50.1, limpieza obligatoria y
-  Archive. Del backend: punto 5 del encargo (cadena TLS con firma cruzada) y punto 1 (rutas que
-  exponen otros usuarios).
+- **Mac (2026-12-04):** Flutter 3.50.1 con el lock intacto; limpieza a fondo —DerivedData, Pods y
+  `.symlinks`— y `build_ios.sh` de la 1.0.36+45 con `a760c22` incluido: sin errores ni avisos,
+  26.7 MB, 1287 tests en verde. Probada en el iPhone 17 (iOS 27): consola solo con ruido conocido.
+  Validate del Archive avisó del SDK 26.2 (obligatorio el 27 desde abril de 2027); no bloquea.
+- **1.0.36+45 PUBLICADA en las DOS tiendas el 2026-12-04** (Play desde la Linux, App Store desde la
+  Mac). El backend resolvió ese día los puntos 1 y 5 del encargo (ver la entrada de la tarde).
 
 ### 2026-12-03 — Modo mantenimiento también después del arranque (Linux)
 
