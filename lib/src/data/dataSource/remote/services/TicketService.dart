@@ -7,6 +7,7 @@ import 'package:arjipagos/src/core/constants/app_strings.dart';
 import 'package:arjipagos/src/core/utils/app_logger.dart';
 import 'package:arjipagos/src/core/utils/network_error_mapper.dart';
 import 'package:arjipagos/src/data/api/ApiConfig.dart';
+import 'package:arjipagos/src/data/api/SesionRevocada.dart';
 import 'package:arjipagos/src/domain/models/AuthResponse.dart';
 import 'package:arjipagos/src/domain/useCases/auth/AuthUseCases.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart';
@@ -61,6 +62,7 @@ class TicketService {
       ).timeout(AppDurations.httpTimeout);
 
       AppLogger.httpResponse(response.statusCode, urlFinal);
+      sesionRevocada.revisar(response.statusCode, sesion.accessToken);
 
       if (response.statusCode == 401 || response.statusCode == 403) {
         AppLogger.warning('Ticket rechazado por el servidor', tag: 'Ticket');

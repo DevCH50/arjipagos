@@ -796,7 +796,31 @@ se tomó por un fallo de red durante días. Ver qué raíz cierra la cadena con
 
 **Lo empaquetado solo cubre las peticiones de Dart.** El `WebView` del pago usa el almacén del
 sistema: en un Android 7, la vuelta del pago a nuestro dominio solo valida si el **servidor** manda
-la R46 con firma cruzada de *USERTrust RSA*, que sí está en Android 7. Encargo al backend.
+la R46 con firma cruzada de *USERTrust RSA*, que sí está en Android 7. **Hecho por el backend el
+2026-12-04** (la cadena trae un tercer certificado, emitido por USERTrust). El certificado caduca el
+2027-02-23: al renovarlo, comprobar que siga mandando la firma cruzada.
+
+## La sesión la manda el servidor: `401` general y perfil desde `/me`
+
+Desde el 2026-12-04 el backend **revoca tokens** al cambiar la contraseña de un tutor o darlo de baja.
+La app responde así:
+
+- **`SesionRevocada`**: cada servicio que manda `Bearer` llama a `sesionRevocada.revisar(código,
+  token)` con la respuesta. Un `401` publica el token. **Un servicio nuevo con `Bearer` tiene que
+  hacerlo también**: lo exige `test/unit/sesion_revocada_test.dart`. Excepciones a propósito:
+  `OpenpayService` (el cobro ya trata su 401 con su diálogo) y la baja de FCM (corre dentro del
+  cierre de sesión y lanzaría otro).
+- **`SesionObserver`** (en el `builder`, dentro del cerrojo) solo actúa si el token rechazado es **el
+  de la sesión guardada**: una respuesta tardía de otra sesión no echa a nadie. Hace
+  `cerrarSesionCompleta`, va al login y abre `SesionTerminadaDialog`. Nunca encima del pago, uno solo
+  aunque lleguen varios 401, y nada si ya corre un cierre (`cierreDeSesionEnCurso`).
+- **Un `403` no es sesión revocada**: es pedir datos ajenos. En este backend el `401` solo lo da
+  `auth:sanctum`.
+- **Perfil:** el mismo observador pide `GET /api/v1/me` al arrancar y al volver del segundo plano
+  (como mucho cada 30 s, `intervaloRevisionPerfil`), reescribe el usuario guardado
+  (`AuthRepositoryImpl.refrescarPerfil`) y lo pinta en el menú (`MenuPrincipalPerfilActualizado`).
+  Un fallo no cambia nada. **No reescribe una sesión que se cerró durante la consulta**: el contador
+  estático de cierres lo impide, porque una escritura tardía resucitaría al usuario que se fue.
 
 ## Modo mantenimiento: la app lo consulta en cuatro momentos
 

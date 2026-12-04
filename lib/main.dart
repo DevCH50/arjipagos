@@ -26,6 +26,7 @@ import 'package:arjipagos/src/presentation/utils/AppNavigatorKey.dart';
 import 'package:arjipagos/src/presentation/utils/RutaActualObserver.dart';
 import 'package:arjipagos/src/presentation/widgets/ActualizacionObserver.dart';
 import 'package:arjipagos/src/presentation/widgets/CerrojoBiometrico.dart';
+import 'package:arjipagos/src/presentation/widgets/SesionObserver.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart' show MultiBlocProvider;
@@ -137,8 +138,13 @@ class MyApp extends StatelessWidget {
             // actualizar. Ambos viven en el `builder` y no en el Navigator,
             // así que ninguno toca la pila de rutas.
             child: CerrojoBiometrico(
-              // Vigila que la versión instalada no haya quedado obsoleta.
-              child: ActualizacionObserver(child: child!),
+              // Saca al login si el servidor revoca la sesión y mantiene el
+              // perfil al día con `/me`. Por dentro del cerrojo, para que su
+              // diálogo también quede tapado mientras haya que identificarse.
+              child: SesionObserver(
+                // Vigila que la versión instalada no haya quedado obsoleta.
+                child: ActualizacionObserver(child: child!),
+              ),
             ),
           );
         },

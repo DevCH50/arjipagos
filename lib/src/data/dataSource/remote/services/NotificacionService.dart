@@ -7,6 +7,7 @@ import 'package:arjipagos/src/core/constants/app_strings.dart';
 import 'package:arjipagos/src/core/utils/app_logger.dart';
 import 'package:arjipagos/src/core/utils/network_error_mapper.dart';
 import 'package:arjipagos/src/data/api/ApiConfig.dart';
+import 'package:arjipagos/src/data/api/SesionRevocada.dart';
 import 'package:arjipagos/src/data/api/endpoints.dart';
 import 'package:arjipagos/src/domain/models/AuthResponse.dart';
 import 'package:arjipagos/src/domain/models/notificacion/NotificacionResponse.dart';
@@ -86,6 +87,8 @@ class NotificacionService {
 
       AppLogger.httpResponse(response.statusCode, url.toString());
 
+      sesionRevocada.revisar(response.statusCode, token);
+
       // Verificar respuesta HTML inesperada del servidor
       if (response.body.trim().startsWith('<!DOCTYPE') || response.body.trim().startsWith('<html')) {
         AppLogger.error('El servidor devolvió HTML en lugar de JSON', tag: 'Notificacion');
@@ -149,6 +152,8 @@ class NotificacionService {
 
       AppLogger.httpResponse(response.statusCode, url.toString());
 
+      sesionRevocada.revisar(response.statusCode, token);
+
       if (response.body.trim().startsWith('<!DOCTYPE') || response.body.trim().startsWith('<html')) {
         AppLogger.error('El servidor devolvió HTML en lugar de JSON', tag: 'Notificacion');
         return Error<int>(
@@ -208,6 +213,8 @@ class NotificacionService {
 
       AppLogger.httpResponse(response.statusCode, url.toString());
 
+      sesionRevocada.revisar(response.statusCode, token);
+
       if (response.statusCode == 200 || response.statusCode == 201) {
         AppLogger.info('Notificación $id marcada como leída', tag: 'Notificacion');
         return Success(true);
@@ -251,6 +258,8 @@ class NotificacionService {
           .timeout(AppDurations.httpTimeout);
 
       AppLogger.httpResponse(response.statusCode, url.toString());
+
+      sesionRevocada.revisar(response.statusCode, token);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         AppLogger.info('Todas las notificaciones marcadas como leídas', tag: 'Notificacion');

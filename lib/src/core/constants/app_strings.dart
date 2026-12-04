@@ -299,6 +299,13 @@ class AppStrings {
   static const String errorUnauthorized =
       'No autorizado. Inicia sesión de nuevo.';
 
+  /// El servidor revocó el token (contraseña cambiada o cuenta dada de baja).
+  /// Lo muestra `SesionObserver` ya en el login.
+  static const String sesionTerminadaTitulo = 'Tu sesión terminó';
+  static const String sesionTerminadaMensaje =
+      'Por seguridad cerramos tu sesión en este teléfono. Si cambiaste tu '
+      'contraseña, entra con la nueva.';
+
   /// Fallo de TLS: certificado inválido o cadena incompleta en el servidor.
   /// El usuario no puede hacer nada al respecto; es un problema de servidor.
   static const String errorConexionSegura =

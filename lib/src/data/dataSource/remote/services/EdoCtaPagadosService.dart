@@ -7,6 +7,7 @@ import 'package:arjipagos/src/core/constants/app_strings.dart';
 import 'package:arjipagos/src/core/utils/app_logger.dart';
 import 'package:arjipagos/src/core/utils/network_error_mapper.dart';
 import 'package:arjipagos/src/data/api/ApiConfig.dart';
+import 'package:arjipagos/src/data/api/SesionRevocada.dart';
 import 'package:arjipagos/src/data/api/RespuestaSinDatos.dart';
 import 'package:arjipagos/src/data/api/endpoints.dart';
 import 'package:arjipagos/src/domain/models/AuthResponse.dart';
@@ -80,6 +81,8 @@ class EdoCtaPagadosService {
           .timeout(AppDurations.httpTimeout);
 
       AppLogger.httpResponse(response.statusCode, url.toString());
+
+      sesionRevocada.revisar(response.statusCode, token);
 
       // Verificar si el servidor devolvió HTML en lugar de JSON (error del servidor)
       if (response.body.trim().startsWith('<!DOCTYPE') ||

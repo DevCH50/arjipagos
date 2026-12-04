@@ -14,6 +14,34 @@ el 2026-09-28. **Llaves de producción puestas** (confirmado por Carlos el 2026-
 el `.env` del backend). Ese día los conceptos del EF2 ya llegaban a un tutor normal en el Oppo. Falta
 ver el primer cobro real de producción por OpenPay desde la app.
 
+### 2026-12-04 (tarde) — La sesión la manda el servidor: 401 general y perfil desde `/me` (Linux)
+
+El backend resolvió ese mismo día el encargo `ENCARGO_PERFIL_Y_SESION_DESDE_SERVIDOR.md` (commit de
+ArjiApp `3d9a7ca76`, desplegado): rutas que exponían datos ajenos cerradas, `GET /api/v1/me`, tokens
+revocados al cambiar la contraseña o dar de baja, y la cadena TLS con la R46 firmada por USERTrust
+(comprobado con `openssl verify` confiando solo en USERTrust). Con la revocación activa, la app tenía
+que dejar de enseñar «Error al cargar» a un tutor revocado. Sigue siendo la **1.0.36+45**.
+
+- **`SesionRevocada`** (`lib/src/data/api/`): los servicios con `Bearer` llaman a `revisar()` con
+  cada respuesta y un `401` publica el token. No avisan, a propósito, `OpenpayService` (el cobro ya
+  trata su 401) ni `FcmService.eliminarToken` (corre dentro del cierre de sesión).
+- **`SesionObserver`** (en el `builder`, dentro del cerrojo): si el token rechazado es el de la
+  sesión guardada, cierre de sesión completo, login y `SesionTerminadaDialog`. Ignora respuestas
+  tardías de otra sesión, varios 401 a la vez dan un solo cierre, nunca encima del pago, y no
+  arranca si ya hay un cierre en curso (`cierreDeSesionEnCurso`, nuevo en `CierreDeSesion.dart`).
+- **Perfil desde `/me`:** al arrancar y al volver del segundo plano (cada 30 s como mucho),
+  `RefrescarPerfilUseCase` → `AuthRepositoryImpl.refrescarPerfil` reescribe el usuario guardado y
+  `MenuPrincipalPerfilActualizado` lo pinta. No reescribe si la sesión cambió o se cerró durante la
+  consulta (contador estático de cierres).
+- Tests: `sesion_revocada_test.dart` (con guardián de servicios), `sesion_observer_test.dart` y el
+  grupo nuevo de `menu_principal_bloc_test.dart`. Quitando las guardas del vigilante fallan 3.
+  **1287 tests en verde.**
+- APK y AAB release rehechos, dex de edge-to-edge OK. Instalado encima (misma firma, sin perder la
+  sesión) en el **Galaxy y el Oppo**: arrancan con sesión, vuelven del segundo plano tras 40 s sin
+  echar a nadie, Facturas carga.
+- **Sin probar en dispositivo:** la revocación real (hace falta cambiar la contraseña de un tutor
+  desde la web) y que un cambio de nombre en la web llegue al menú. Cubierto por tests.
+
 ### 2026-12-04 — Cerrar sesión borra todo lo del usuario (Linux)
 
 Pedido de Carlos: que los datos del tutor se vuelvan a leer en cada login y que al cerrar sesión no

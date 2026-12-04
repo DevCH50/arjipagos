@@ -42,6 +42,26 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// aquí lo cumplen: el drawer y `CerrojoBiometrico`, que va en el `builder` del
 /// `MaterialApp`.
 Future<void> cerrarSesionCompleta(BuildContext context) async {
+  _cierresEnCurso++;
+  try {
+    await _cerrarSesion(context);
+  } finally {
+    _cierresEnCurso--;
+  }
+}
+
+/// Cuántos cierres de sesión están corriendo ahora mismo (en la práctica 0 o 1).
+int _cierresEnCurso = 0;
+
+/// `true` mientras corre [cerrarSesionCompleta].
+///
+/// Lo consulta `SesionObserver` antes de reaccionar a un `401`: durante un
+/// cierre la sesión sigue guardada hasta el `logout()` (la baja de FCM necesita
+/// el token), y una petición rechazada en ese hueco lanzaría un segundo cierre
+/// encima del primero.
+bool get cierreDeSesionEnCurso => _cierresEnCurso > 0;
+
+Future<void> _cerrarSesion(BuildContext context) async {
   final AuthUseCases authUseCases = locator<AuthUseCases>();
   final FcmService fcmService = locator<FcmService>();
 

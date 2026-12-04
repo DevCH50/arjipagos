@@ -40,6 +40,7 @@ import 'package:arjipagos/src/domain/repository/ResenaRepository.dart';
 import 'package:arjipagos/src/domain/repository/VersionRepository.dart';
 import 'package:arjipagos/src/domain/repository/NotificacionRepository.dart';
 import 'package:arjipagos/src/domain/useCases/auth/AuthUseCases.dart';
+import 'package:arjipagos/src/domain/useCases/auth/RefrescarPerfilUseCase.dart';
 import 'package:arjipagos/src/domain/useCases/auth/CambiarContrasenaUseCase.dart';
 import 'package:arjipagos/src/domain/useCases/auth/GetUserSessionUseCase.dart';
 import 'package:arjipagos/src/domain/useCases/auth/LoginUseCase.dart';
@@ -140,6 +141,7 @@ abstract class AppModule {
     logout: LogoutUseCase(authRepository),
     cambiarContrasena: CambiarContrasenaUseCase(authRepository),
     recuperarContrasena: RecuperarContrasenaUseCase(authRepository),
+    refrescarPerfil: RefrescarPerfilUseCase(authRepository),
   );
 
   // ============================================================================

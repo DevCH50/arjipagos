@@ -8,6 +8,7 @@ import 'package:arjipagos/src/core/utils/app_logger.dart';
 import 'package:arjipagos/src/core/utils/network_error_mapper.dart';
 import 'package:arjipagos/src/core/utils/html_utils.dart';
 import 'package:arjipagos/src/data/api/ApiConfig.dart';
+import 'package:arjipagos/src/data/api/SesionRevocada.dart';
 import 'package:arjipagos/src/data/api/endpoints.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -331,6 +332,9 @@ class FcmService {
           .timeout(AppDurations.httpTimeout);
 
       AppLogger.httpResponse(response.statusCode, url.toString());
+      // Solo en el alta: la baja corre durante el cierre de sesión y no avisa
+      // (ver `SesionRevocada`).
+      sesionRevocada.revisar(response.statusCode, authToken);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         AppLogger.info('Token FCM registrado en backend correctamente', tag: 'FCM');

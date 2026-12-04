@@ -48,6 +48,11 @@ abstract class Endpoints {
   /// POST - Recuperar contraseña (solicitud de restablecimiento)
   static const String recuperarContrasena = '/api/v1/user/recovery/password/mobile';
 
+  /// GET - Perfil del dueño del token: `{success, user}`, el mismo `user` que el
+  /// login. Lo consulta `SesionObserver` para que una corrección hecha en la
+  /// web (un apellido, un correo) llegue al teléfono sin cerrar sesión.
+  static const String perfil = '/api/v1/me';
+
   // ============================================================================
   // PAGOS
   // ============================================================================

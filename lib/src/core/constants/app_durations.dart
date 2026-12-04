@@ -55,6 +55,15 @@ class AppDurations {
   /// plano —el diálogo de huella, el selector de archivos— sería una petición.
   static const Duration intervaloRevisionMantenimiento = Duration(seconds: 30);
 
+  /// Tiempo mínimo entre dos consultas del perfil (`GET /api/v1/me`) al volver
+  /// del segundo plano. El mismo que el del mantenimiento, por lo mismo: que
+  /// los parpadeos de primer plano no sean una petición cada uno.
+  static const Duration intervaloRevisionPerfil = Duration(seconds: 30);
+
+  /// Pausa tras navegar al login antes de abrir el aviso de sesión terminada:
+  /// el `removeUntil` de esa navegación se llevaría un diálogo abierto a la vez.
+  static const Duration esperaTrasNavegacion = Duration(milliseconds: 300);
+
   /// Tiempo mínimo entre dos avisos de actualización **sugerida**.
   ///
   /// Con consultas cada 30 s, el aviso que se descarta con "Ahora no" volvería

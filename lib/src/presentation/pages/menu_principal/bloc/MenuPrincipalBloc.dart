@@ -47,6 +47,7 @@ class MenuPrincipalBloc extends Bloc<MenuPrincipalEvent, MenuPrincipalState>
     on<MenuPrincipalInitialEvent>(_onInitialEvent);
     on<MenuItemSelected>(_onMenuItemSelected);
     on<MenuPrincipalLimpiarSesion>(_onLimpiarSesion);
+    on<MenuPrincipalPerfilActualizado>(_onPerfilActualizado);
 
     // Escucha renovaciones automáticas de token FCM para mantener el backend
     // sincronizado cuando Firebase rota el token (reinstalación, Play Services, etc.).
@@ -131,6 +132,25 @@ class MenuPrincipalBloc extends Bloc<MenuPrincipalEvent, MenuPrincipalState>
         errorMessage: mensajeErrorRed(e),
       ));
     }
+  }
+
+  /// Pinta el nombre, el correo y la foto que acaba de devolver `/me`.
+  ///
+  /// No carga nada: el perfil ya viene en el evento y ya está guardado. Si el
+  /// menú está vacío (aún no cargó, o se cerró la sesión) o es de otro usuario,
+  /// no hace nada; la siguiente carga leerá la sesión ya actualizada.
+  void _onPerfilActualizado(
+    MenuPrincipalPerfilActualizado event,
+    Emitter<MenuPrincipalState> emit,
+  ) {
+    if (state.user?.id != event.user.id) {
+      return;
+    }
+    emit(state.copyWith(
+      nombreUsuario: event.user.fullName,
+      emailUsuario: event.user.email,
+      user: event.user,
+    ));
   }
 
   /// Maneja la selección de un item del menú.

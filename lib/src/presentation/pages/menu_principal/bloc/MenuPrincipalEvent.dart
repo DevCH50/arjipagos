@@ -1,3 +1,4 @@
+import 'package:arjipagos/src/domain/models/User.dart';
 import 'package:equatable/equatable.dart';
 
 /// Eventos del BLoC de Menú Principal.
@@ -35,4 +36,18 @@ class MenuItemSelected extends MenuPrincipalEvent {
 /// pantalla si la recarga del siguiente tardaba o fallaba.
 class MenuPrincipalLimpiarSesion extends MenuPrincipalEvent {
   const MenuPrincipalLimpiarSesion();
+}
+
+/// El servidor devolvió el perfil del tutor y ya está guardado en la sesión
+/// (lo manda `SesionObserver` tras consultar `/me`).
+///
+/// Solo se pinta si el menú muestra a **ese mismo** usuario: si entretanto se
+/// cerró la sesión o entró otro, el perfil no es suyo y se descarta.
+class MenuPrincipalPerfilActualizado extends MenuPrincipalEvent {
+  final User user;
+
+  const MenuPrincipalPerfilActualizado(this.user);
+
+  @override
+  List<Object?> get props => [user];
 }

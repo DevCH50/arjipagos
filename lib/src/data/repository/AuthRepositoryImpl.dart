@@ -3,6 +3,7 @@ import 'package:arjipagos/src/data/dataSource/local/SecureStorage.dart';
 import 'package:arjipagos/src/data/dataSource/local/SharedPref.dart';
 import 'package:arjipagos/src/data/dataSource/remote/services/AuthService.dart';
 import 'package:arjipagos/src/domain/models/AuthResponse.dart';
+import 'package:arjipagos/src/domain/models/User.dart';
 import 'package:arjipagos/src/domain/repository/AuthRepository.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart';
 
@@ -17,6 +18,14 @@ class AuthRepositoryImpl implements AuthRepository {
   final SharedPref sharedPref;
 
   AuthRepositoryImpl(this.authService, this.secureStorage, this.sharedPref);
+
+  /// Cuántos cierres de sesión lleva el proceso.
+  ///
+  /// **Estático** porque el repositorio es `@injectable` (una instancia por
+  /// cada resolución): un contador de instancia no vería el `logout()` de otra.
+  /// Lo usa [refrescarPerfil] para no volver a escribir una sesión que se
+  /// cerró mientras esperaba al servidor.
+  static int _cierresDeSesion = 0;
 
   @override
   Future<Resource> login(String username, String password) {
@@ -86,7 +95,45 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<User?> refrescarPerfil() async {
+    final AuthResponse? sesion = await getUserSession();
+    if (sesion == null) {
+      return null;
+    }
+    final int cierres = _cierresDeSesion;
+
+    final Resource<User> resultado =
+        await authService.obtenerPerfil(sesion.accessToken);
+    if (resultado is! Success<User>) {
+      return null;
+    }
+    final User perfil = resultado.data;
+
+    // Mientras se esperaba al servidor, la sesión pudo cerrarse o cambiar de
+    // dueño. En cualquiera de los dos casos el perfil ya no es de nadie.
+    final AuthResponse? actual = await getUserSession();
+    if (cierres != _cierresDeSesion ||
+        actual == null ||
+        actual.accessToken != sesion.accessToken ||
+        actual.user.id != perfil.id) {
+      return null;
+    }
+
+    actual.user = perfil;
+    await saveUserSession(actual);
+
+    // Si el cierre de sesión llegó durante la escritura, esa escritura pudo
+    // terminar DESPUÉS de su borrado y resucitar la sesión: se vuelve a borrar.
+    if (cierres != _cierresDeSesion) {
+      await secureStorage.clearUserSession();
+      return null;
+    }
+    return perfil;
+  }
+
+  @override
   Future<bool> logout() async {
+    _cierresDeSesion++;
     try {
       // Limpiar datos sensibles (tokens, sesión)
       await secureStorage.clearUserSession();

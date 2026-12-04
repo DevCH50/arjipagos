@@ -18,6 +18,7 @@ import 'package:arjipagos/src/domain/repository/TicketRepository.dart';
 import 'package:arjipagos/src/domain/useCases/auth/AuthUseCases.dart';
 import 'package:arjipagos/src/domain/useCases/auth/CambiarContrasenaUseCase.dart';
 import 'package:arjipagos/src/domain/useCases/auth/GetUserSessionUseCase.dart';
+import 'package:arjipagos/src/domain/useCases/auth/RefrescarPerfilUseCase.dart';
 import 'package:arjipagos/src/domain/useCases/auth/LoginUseCase.dart';
 import 'package:arjipagos/src/domain/useCases/auth/LogoutUseCase.dart';
 import 'package:arjipagos/src/domain/useCases/auth/RecuperarContrasenaUseCase.dart';
@@ -105,6 +106,10 @@ class MockCambiarContrasenaUseCase extends Mock
 class MockRecuperarContrasenaUseCase extends Mock
     implements RecuperarContrasenaUseCase {}
 
+/// Mock del caso de uso que refresca el perfil desde `/me`.
+class MockRefrescarPerfilUseCase extends Mock
+    implements RefrescarPerfilUseCase {}
+
 /// Crea un AuthUseCases con todos los use cases mockeados.
 AuthUseCases createMockAuthUseCases({
   MockLoginUseCase? login,
@@ -113,6 +118,7 @@ AuthUseCases createMockAuthUseCases({
   MockLogoutUseCase? logout,
   MockCambiarContrasenaUseCase? cambiarContrasena,
   MockRecuperarContrasenaUseCase? recuperarContrasena,
+  MockRefrescarPerfilUseCase? refrescarPerfil,
 }) {
   return AuthUseCases(
     login: login ?? MockLoginUseCase(),
@@ -122,6 +128,7 @@ AuthUseCases createMockAuthUseCases({
     cambiarContrasena: cambiarContrasena ?? MockCambiarContrasenaUseCase(),
     recuperarContrasena:
         recuperarContrasena ?? MockRecuperarContrasenaUseCase(),
+    refrescarPerfil: refrescarPerfil ?? MockRefrescarPerfilUseCase(),
   );
 }
 

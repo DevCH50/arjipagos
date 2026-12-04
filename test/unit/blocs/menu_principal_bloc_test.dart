@@ -11,6 +11,7 @@ import 'dart:async';
 
 import 'package:arjipagos/src/core/constants/app_strings.dart';
 import 'package:arjipagos/src/domain/models/EstadosDeCuentaResponse.dart';
+import 'package:arjipagos/src/domain/models/User.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart';
 import 'package:arjipagos/src/presentation/pages/menu_principal/bloc/MenuPrincipalBloc.dart';
 import 'package:arjipagos/src/presentation/pages/menu_principal/bloc/MenuPrincipalEvent.dart';
@@ -529,5 +530,40 @@ void main() {
         llamadasARegistrar().called(2);
       });
     });
+  });
+
+  // ==========================================================================
+  // PERFIL ACTUALIZADO DESDE /me
+  // ==========================================================================
+
+  group('MenuPrincipalPerfilActualizado', () {
+    final User corregido = User.fromJson({
+      ...TestUser.validJson,
+      'email': 'nuevo@ejemplo.com',
+      'full_name': 'Juan Corregido',
+    });
+
+    blocTest<MenuPrincipalBloc, MenuPrincipalState>(
+      'pinta el nombre y el correo nuevos del mismo usuario',
+      build: createBloc,
+      seed: () => MenuPrincipalState(
+        user: TestUser.valid,
+        nombreUsuario: TestUser.valid.fullName,
+        emailUsuario: TestUser.valid.email,
+      ),
+      act: (bloc) => bloc.add(MenuPrincipalPerfilActualizado(corregido)),
+      verify: (bloc) {
+        expect(bloc.state.nombreUsuario, 'Juan Corregido');
+        expect(bloc.state.emailUsuario, 'nuevo@ejemplo.com');
+        expect(bloc.state.user, same(corregido));
+      },
+    );
+
+    blocTest<MenuPrincipalBloc, MenuPrincipalState>(
+      'con el menú vacío (sin sesión) no pinta a nadie',
+      build: createBloc,
+      act: (bloc) => bloc.add(MenuPrincipalPerfilActualizado(corregido)),
+      expect: () => <MenuPrincipalState>[],
+    );
   });
 }

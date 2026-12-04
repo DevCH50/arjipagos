@@ -7,8 +7,10 @@ import 'package:arjipagos/src/core/constants/app_strings.dart';
 import 'package:arjipagos/src/core/utils/app_logger.dart';
 import 'package:arjipagos/src/core/utils/network_error_mapper.dart';
 import 'package:arjipagos/src/data/api/ApiConfig.dart';
+import 'package:arjipagos/src/data/api/SesionRevocada.dart';
 import 'package:arjipagos/src/data/api/endpoints.dart';
 import 'package:arjipagos/src/domain/models/AuthResponse.dart';
+import 'package:arjipagos/src/domain/models/User.dart';
 import 'package:arjipagos/src/domain/utils/ListToString.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart';
 import 'package:http/http.dart' as http;
@@ -112,6 +114,7 @@ class AuthService {
           .timeout(AppDurations.httpTimeout);
 
       AppLogger.httpResponse(response.statusCode, url.toString());
+      sesionRevocada.revisar(response.statusCode, token);
 
       // Verificar que la respuesta sea JSON antes de intentar parsear
       final contentType = response.headers['content-type'] ?? '';
@@ -230,6 +233,46 @@ class AuthService {
       return Error(AppStrings.errorConnection);
     } catch (e) {
       AppLogger.error('Error al recuperar contraseña: $e', tag: 'Auth');
+      return Error(mensajeErrorRed(e));
+    }
+  }
+
+  /// Pide al servidor el perfil del dueño de [token] (`GET /api/v1/me`).
+  ///
+  /// Devuelve [Success] con el [User] tal como está hoy en el servidor, o
+  /// [Error] si no se pudo (red, `401`, respuesta sin `user`). Quien llama
+  /// trata cualquier error igual: se queda con lo guardado. El `401` además se
+  /// publica en [sesionRevocada], que es lo que saca al tutor al login.
+  Future<Resource<User>> obtenerPerfil(String token) async {
+    final Uri url = ApiConfig.buildUri(Endpoints.perfil);
+
+    AppLogger.httpRequest('GET', url.toString());
+
+    try {
+      final response = await http.get(url, headers: {
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      }).timeout(AppDurations.httpTimeout);
+
+      AppLogger.httpResponse(response.statusCode, url.toString());
+      sesionRevocada.revisar(response.statusCode, token);
+
+      if (response.statusCode != 200) {
+        return Error(AppStrings.errorServidorHttp(response.statusCode));
+      }
+
+      final dynamic data = json.decode(response.body);
+      if (data is! Map<String, dynamic> ||
+          data['success'] != true ||
+          data['user'] is! Map<String, dynamic>) {
+        AppLogger.warning('Respuesta de /me sin usuario', tag: 'Auth');
+        return Error(AppStrings.errorServidorHttp(response.statusCode));
+      }
+
+      return Success(User.fromJson(data['user'] as Map<String, dynamic>));
+    } catch (e) {
+      // Un fallo aquí no se le enseña a nadie: la consulta es de fondo.
+      AppLogger.warning('No se pudo refrescar el perfil: $e', tag: 'Auth');
       return Error(mensajeErrorRed(e));
     }
   }

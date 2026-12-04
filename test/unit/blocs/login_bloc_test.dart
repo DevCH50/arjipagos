@@ -52,6 +52,7 @@ void main() {
       logout: mockLogoutUseCase,
       cambiarContrasena: MockCambiarContrasenaUseCase(),
       recuperarContrasena: mockRecuperarContrasenaUseCase,
+      refrescarPerfil: MockRefrescarPerfilUseCase(),
     );
 
     mockVerificar = MockVerificarActualizacionUseCase();

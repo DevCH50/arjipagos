@@ -326,6 +326,7 @@ void main() {
           logout: MockLogoutUseCase(),
           cambiarContrasena: MockCambiarContrasenaUseCase(),
           recuperarContrasena: MockRecuperarContrasenaUseCase(),
+          refrescarPerfil: MockRefrescarPerfilUseCase(),
         ),
         VersionUseCases(verificarActualizacion: verificar),
       );
