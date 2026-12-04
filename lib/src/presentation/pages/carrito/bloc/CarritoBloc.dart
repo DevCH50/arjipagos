@@ -15,13 +15,15 @@ import 'package:arjipagos/src/domain/useCases/edocta/EdoCtaUseCases.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart';
 import 'package:arjipagos/src/presentation/pages/carrito/bloc/CarritoEvent.dart';
 import 'package:arjipagos/src/presentation/pages/carrito/bloc/CarritoState.dart';
+import 'package:arjipagos/src/presentation/utils/GeneracionDeSesion.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// BLoC para manejar el carrito de compras.
 ///
 /// Carga los pagos seleccionados desde el storage y permite
 /// quitar items, limpiar el carrito y procesar el pago.
-class CarritoBloc extends Bloc<CarritoEvent, CarritoState> {
+class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
+    with GeneracionDeSesion {
   final SeleccionPagosStorage _seleccionStorage;
   final AuthUseCases _authUseCases;
   final EdoCtaUseCases _edoCtaUseCases;
@@ -58,6 +60,7 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState> {
     on<CarritoPagoFallidoEvent>(_onPagoFallido);
     on<CarritoCancelarPagoEvent>(_onCancelarPago);
     on<CarritoLimpiarErrorEvent>(_onLimpiarError);
+    on<CarritoLimpiarSesionEvent>(_onLimpiarSesion);
   }
 
   /// Descarta el error que el usuario ya vio. Ver [CarritoLimpiarErrorEvent].
@@ -75,6 +78,8 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState> {
     CarritoInitialEvent event,
     Emitter<CarritoState> emit,
   ) async {
+    // Ver [GeneracionDeSesion]: si se cierra sesión mientras espera, se calla.
+    final int generacion = generacionDeSesion;
     emit(
       state.copyWith(
         isLoading: true,
@@ -86,6 +91,9 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState> {
     try {
       // Cargar pagos seleccionados del storage
       final pagosSeleccionados = await _seleccionStorage.cargar();
+      if (esDeOtraSesion(generacion)) {
+        return;
+      }
 
       if (pagosSeleccionados.isEmpty) {
         emit(
@@ -100,6 +108,9 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState> {
       final result = await _edoCtaUseCases.getEstadosDeCuenta.run(
         emisorFiscalId: emisorFiscalId,
       );
+      if (esDeOtraSesion(generacion)) {
+        return;
+      }
 
       if (result is Success) {
         final response = (result as Success).data;
@@ -135,6 +146,9 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState> {
         );
       }
     } catch (e) {
+      if (esDeOtraSesion(generacion)) {
+        return;
+      }
       AppLogger.error(
         'Error inesperado cargando el carrito',
         error: e,
@@ -457,5 +471,18 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState> {
     Emitter<CarritoState> emit,
   ) {
     emit(state.copyWith(clearPagoData: true, clearError: true));
+  }
+
+  /// Devuelve el carrito a su estado inicial al cerrar sesión, conservando su
+  /// emisor. Estado nuevo y no `copyWith`, que nunca vacía `alumnos`.
+  ///
+  /// Con el estado inicial no hay `errorMessage` ni `pagoData`, así que el
+  /// listener de la pantalla no abre diálogos ni navega si sigue montada.
+  void _onLimpiarSesion(
+    CarritoLimpiarSesionEvent event,
+    Emitter<CarritoState> emit,
+  ) {
+    invalidarGeneracion();
+    emit(CarritoState(emisorFiscalActivo: emisorFiscalId));
   }
 }

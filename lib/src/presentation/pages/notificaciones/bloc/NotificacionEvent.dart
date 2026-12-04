@@ -100,3 +100,12 @@ class NotificacionAbiertaDesdeBackgroundEvent extends NotificacionEvent {
 class ResetDebeNavegarEvent extends NotificacionEvent {
   const ResetDebeNavegarEvent();
 }
+
+/// Cierre de sesión: vacía la lista, el contador y las señales pendientes.
+///
+/// Lo manda `cerrarSesionCompleta`. Sin él, los avisos y el número de no leídas
+/// del usuario que se va seguían en memoria hasta que el siguiente abría la
+/// pantalla de Notificaciones.
+class NotificacionLimpiarSesionEvent extends NotificacionEvent {
+  const NotificacionLimpiarSesionEvent();
+}

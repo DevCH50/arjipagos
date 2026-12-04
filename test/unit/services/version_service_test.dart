@@ -34,6 +34,24 @@ void main() {
   });
 
   group('VersionService.getVersion', () {
+    test('respeta el tiempo de espera que se le pasa (el corto del login)',
+        () async {
+      // El servidor tarda más que la espera: tiene que acabar en [Error] con el
+      // aviso de tiempo agotado, no quedarse esperando los 30 s generales.
+      final lento = MockClient((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        return http.Response('{}', 200);
+      });
+
+      final result = await http.runWithClient(
+        () => service.getVersion(timeout: const Duration(milliseconds: 50)),
+        () => lento,
+      );
+
+      expect(result, isA<Error<VersionApp>>());
+      expect((result as Error<VersionApp>).msg, AppStrings.errorTimeout);
+    });
+
     test('parsea la política completa', () async {
       final cuerpo = json.encode({
         'build_minimo': 34,

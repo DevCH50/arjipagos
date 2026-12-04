@@ -9,9 +9,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// BLoC que decide si hay que obligar al usuario a actualizar la app.
 ///
-/// Lo dispara `ActualizacionObserver` en dos momentos: al primer frame y cada
-/// vez que la app vuelve del segundo plano. Esa segunda revisión es la que
-/// atrapa las sesiones que quedan abiertas días sin cerrar la app.
+/// Lo dispara `ActualizacionObserver` al primer frame y cada vez que la app
+/// vuelve del segundo plano, y `LoginPage` al mostrarse. Esas revisiones son
+/// las que atrapan el modo mantenimiento activado con la app ya abierta, o
+/// tras cerrar sesión. El login, además, consulta por su cuenta antes de
+/// entrar y publica aquí lo que encontró ([ActualizacionBloqueoDetectadoEvent]).
 ///
 /// **Un fallo aquí nunca bloquea.** Si la consulta no llega, el veredicto es
 /// [EstadoActualizacion.ninguna] y la app sigue como si nada: dejar fuera a un
@@ -28,6 +30,10 @@ class ActualizacionBloc extends Bloc<ActualizacionEvent, ActualizacionState> {
   /// Marca de tiempo (epoch en milisegundos) de la última consulta.
   static const String _claveUltimaRevision = 'ultima_revision_version';
 
+  /// Marca de tiempo (epoch en milisegundos) del último aviso de versión
+  /// sugerida que se mostró. Evita repetirlo en cada regreso a la app.
+  static const String _claveUltimoAvisoSugerido = 'ultimo_aviso_sugerido';
+
   ActualizacionBloc(
     this.versionUseCases,
     this.sharedPref, {
@@ -38,6 +44,7 @@ class ActualizacionBloc extends Bloc<ActualizacionEvent, ActualizacionState> {
     on<ActualizacionReintentarEvent>(_onReintentar);
     on<ActualizacionDialogoMostradoEvent>(_onDialogoMostrado);
     on<ActualizacionDialogoCerradoEvent>(_onDialogoCerrado);
+    on<ActualizacionBloqueoDetectadoEvent>(_onBloqueoDetectado);
   }
 
   /// Comprueba la versión, respetando el intervalo mínimo entre consultas.
@@ -83,7 +90,17 @@ class ActualizacionBloc extends Bloc<ActualizacionEvent, ActualizacionState> {
     try {
       await _guardarMarcaDeRevision();
 
-      final resultado = await versionUseCases.verificarActualizacion.run();
+      var resultado = await versionUseCases.verificarActualizacion.run();
+
+      // La sugerida se puede descartar con "Ahora no": no se vuelve a ofrecer
+      // hasta que pase su propio intervalo, aunque se consulte más a menudo.
+      if (resultado.estado == EstadoActualizacion.sugerida &&
+          !await _pasoIntervalo(
+            _claveUltimoAvisoSugerido,
+            AppDurations.intervaloAvisoSugerido,
+          )) {
+        resultado = ResultadoActualizacion.sinCambios;
+      }
 
       if (isClosed) {
         return;
@@ -96,11 +113,31 @@ class ActualizacionBloc extends Bloc<ActualizacionEvent, ActualizacionState> {
   }
 
   /// La pantalla ya mostró el diálogo.
-  void _onDialogoMostrado(
+  ///
+  /// Si es un aviso sugerido, se anota la hora para no repetirlo antes de
+  /// [AppDurations.intervaloAvisoSugerido].
+  Future<void> _onDialogoMostrado(
     ActualizacionDialogoMostradoEvent event,
     Emitter<ActualizacionState> emit,
-  ) {
+  ) async {
     emit(state.copyWith(dialogoAbierto: true));
+
+    if (state.resultado.estado == EstadoActualizacion.sugerida) {
+      await _guardarMarca(_claveUltimoAvisoSugerido);
+    }
+  }
+
+  /// Publica un bloqueo que ya consultó el login.
+  ///
+  /// Con el diálogo en pantalla no se hace nada: el usuario ya está bloqueado.
+  void _onBloqueoDetectado(
+    ActualizacionBloqueoDetectadoEvent event,
+    Emitter<ActualizacionState> emit,
+  ) {
+    if (state.dialogoAbierto || !event.resultado.bloquea) {
+      return;
+    }
+    emit(ActualizacionState(resultado: event.resultado));
   }
 
   /// El usuario cerró un aviso descartable: se vuelve al estado neutro para no
@@ -113,12 +150,18 @@ class ActualizacionBloc extends Bloc<ActualizacionEvent, ActualizacionState> {
   }
 
   /// `true` si ya pasó el intervalo mínimo desde la última consulta.
+  Future<bool> _tocaRevisar() => _pasoIntervalo(
+        _claveUltimaRevision,
+        AppDurations.intervaloRevisionMantenimiento,
+      );
+
+  /// `true` si desde la marca guardada en [clave] pasó al menos [intervalo].
   ///
   /// Si la preferencia no se puede leer se devuelve `true`: ante la duda, se
-  /// prefiere consultar de más antes que dejar de revisar.
-  Future<bool> _tocaRevisar() async {
+  /// prefiere consultar (o avisar) de más antes que dejar de hacerlo.
+  Future<bool> _pasoIntervalo(String clave, Duration intervalo) async {
     try {
-      final dynamic guardado = await sharedPref.read(_claveUltimaRevision);
+      final dynamic guardado = await sharedPref.read(clave);
 
       if (guardado is! int) {
         return true;
@@ -132,10 +175,10 @@ class ActualizacionBloc extends Bloc<ActualizacionEvent, ActualizacionState> {
         return true;
       }
 
-      return transcurrido >= AppDurations.intervaloRevisionVersion.inMilliseconds;
+      return transcurrido >= intervalo.inMilliseconds;
     } catch (e) {
       AppLogger.warning(
-        'No se pudo leer la última revisión de versión: $e',
+        'No se pudo leer la marca $clave: $e',
         tag: 'Version',
       );
       return true;
@@ -147,15 +190,15 @@ class ActualizacionBloc extends Bloc<ActualizacionEvent, ActualizacionState> {
   /// Se guarda **antes** de saber el resultado, y también cuando la consulta
   /// falla: si el servidor está caído, no tiene sentido reintentar en cada
   /// regreso del segundo plano.
-  Future<void> _guardarMarcaDeRevision() async {
+  Future<void> _guardarMarcaDeRevision() => _guardarMarca(_claveUltimaRevision);
+
+  /// Guarda la hora actual en [clave]. Un fallo solo se anota en el log.
+  Future<void> _guardarMarca(String clave) async {
     try {
-      await sharedPref.save(
-        _claveUltimaRevision,
-        _ahora().millisecondsSinceEpoch,
-      );
+      await sharedPref.save(clave, _ahora().millisecondsSinceEpoch);
     } catch (e) {
       AppLogger.warning(
-        'No se pudo guardar la última revisión de versión: $e',
+        'No se pudo guardar la marca $clave: $e',
         tag: 'Version',
       );
     }

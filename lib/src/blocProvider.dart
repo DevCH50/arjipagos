@@ -21,7 +21,6 @@ import 'package:arjipagos/src/presentation/pages/edo_cta_pagados/bloc/EdoCtaPaga
 import 'package:arjipagos/src/presentation/pages/menu_principal/bloc/MenuPrincipalBloc.dart';
 import 'package:arjipagos/src/presentation/pages/facturas/bloc/FacturaBloc.dart';
 import 'package:arjipagos/src/presentation/pages/notificaciones/bloc/NotificacionBloc.dart';
-import 'package:arjipagos/src/presentation/pages/notificaciones/bloc/NotificacionEvent.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 List<BlocProvider> blocProviders = [
@@ -45,7 +44,8 @@ List<BlocProvider> blocProviders = [
   ),
   BlocProvider<LoginBloc>(
     create: (context) =>
-        LoginBloc(locator<AuthUseCases>())..add(const LoginInitialEvent()),
+        LoginBloc(locator<AuthUseCases>(), locator<VersionUseCases>())
+          ..add(const LoginInitialEvent()),
   ),
   // MenuPrincipalBloc, EdoCtaPagadosBloc y FacturaBloc nacen VACÍOS: su
   // `create` no dispara ninguna carga. Los carga `LoginResponse` después de
@@ -84,10 +84,14 @@ List<BlocProvider> blocProviders = [
         CambiarContrasenaBloc(locator<AuthUseCases>())
           ..add(const CambiarContrasenaInitialEvent()),
   ),
+  // Nace vacío desde el 2026-12-04. El contador lo pide la campana del menú al
+  // montarse (una vez por cada entrada: login o arranque con sesión) y la lista
+  // la pide `NotificacionesPage` al abrirse. Con la carga aquí, el contador solo
+  // se pedía una vez por arranque: tras cerrar sesión y entrar con otra cuenta
+  // ya no se volvía a pedir. Y `CierreDeSesion` lo lee para vaciarlo, así que
+  // crearlo ahí con carga lanzaría una petición sin sesión.
   BlocProvider<NotificacionBloc>(
-    create: (context) =>
-        NotificacionBloc(locator<NotificacionUseCases>())
-          ..add(const NotificacionInicialEvent()),
+    create: (context) => NotificacionBloc(locator<NotificacionUseCases>()),
   ),
   // Nace vacío: ver MenuPrincipalBloc arriba. Además, `CierreDeSesion` lo lee
   // para vaciarlo; con la carga en el `create`, cerrar sesión sin haber abierto

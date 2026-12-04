@@ -212,6 +212,9 @@ flutter:
     # `ConfianzaTls`). Hace falta porque el `minSdk` es 24 (Android 7.0) y esa
     # raíz llegó al almacén de Android en la 7.1.1.
     - assets/certs/isrg_root_x1.pem
+    # Raíz Sectigo Public Server Authentication Root R46, la de ZeroSSL, que
+    # sirve el servidor desde el 2026-11-25. Es de 2021: Android 7 no la trae.
+    - assets/certs/sectigo_public_server_root_r46.pem
 
   # To add assets to your application, add an assets section, like this:
   # assets:

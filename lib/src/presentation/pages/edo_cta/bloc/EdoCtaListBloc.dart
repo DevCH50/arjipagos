@@ -13,6 +13,7 @@ import 'package:arjipagos/src/domain/useCases/edocta/EdoCtaUseCases.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart' as utils;
 import 'package:arjipagos/src/presentation/pages/edo_cta/bloc/EdoCtaListEvent.dart';
 import 'package:arjipagos/src/presentation/pages/edo_cta/bloc/EdoCtaListState.dart';
+import 'package:arjipagos/src/presentation/utils/GeneracionDeSesion.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -23,7 +24,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// emisor, concepto y tipo de deuda) y limpieza de selección. Los pagos
 /// seleccionados se persisten vía
 /// [SeleccionPagosStorage], que también los comparte con el carrito.
-class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState> {
+class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState>
+    with GeneracionDeSesion {
   final EdoCtaUseCases edoCtaUseCases;
   final SeleccionPagosStorage seleccionStorage;
 
@@ -142,8 +144,12 @@ class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState> {
     EdoCtaListInitialEvent event,
     Emitter<EdoCtaListState> emit,
   ) async {
+    final int generacion = generacionDeSesion;
     // Cargar pagos seleccionados guardados
     final pagosGuardados = await seleccionStorage.cargar();
+    if (esDeOtraSesion(generacion)) {
+      return;
+    }
     if (pagosGuardados.isNotEmpty) {
       emit(state.copyWith(pagosSeleccionados: pagosGuardados));
     }
@@ -159,6 +165,7 @@ class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState> {
     EdoCtaListLimpiarSesionEvent event,
     Emitter<EdoCtaListState> emit,
   ) {
+    invalidarGeneracion();
     emit(EdoCtaListState.initial(emisorFiscalId));
   }
 
@@ -173,10 +180,14 @@ class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState> {
   }
 
   /// Carga los estados de cuenta desde el servidor.
+  ///
+  /// Lo que llegue después de un cierre de sesión se descarta: ver
+  /// [GeneracionDeSesion].
   Future<void> _cargarEstadosDeCuenta(
     Emitter<EdoCtaListState> emit, {
     bool limpiarSeleccion = false,
   }) async {
+    final int generacion = generacionDeSesion;
     try {
       emit(
         state.copyWith(
@@ -193,6 +204,9 @@ class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState> {
       final result = await edoCtaUseCases.getEstadosDeCuenta.run(
         emisorFiscalId: emisorFiscalId,
       );
+      if (esDeOtraSesion(generacion)) {
+        return;
+      }
 
       if (result is utils.Success<EstadosDeCuentaResponse>) {
         final data = result.data;
@@ -208,6 +222,9 @@ class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState> {
         emit(state.copyWith(isLoading: false, errorMessage: result.msg));
       }
     } catch (e) {
+      if (esDeOtraSesion(generacion)) {
+        return;
+      }
       // El detalle técnico va al log; al usuario solo un mensaje legible.
       AppLogger.error(
         'Error inesperado cargando estados de cuenta: $e',
@@ -395,7 +412,11 @@ class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState> {
     EdoCtaRecargarSeleccionEvent event,
     Emitter<EdoCtaListState> emit,
   ) async {
+    final int generacion = generacionDeSesion;
     final pagosGuardados = await seleccionStorage.cargar();
+    if (esDeOtraSesion(generacion)) {
+      return;
+    }
     emit(state.copyWith(pagosSeleccionados: pagosGuardados));
   }
 }

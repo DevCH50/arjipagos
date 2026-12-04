@@ -1,6 +1,7 @@
 import 'package:arjipagos/src/data/dataSource/local/AutenticadorBiometrico.dart';
 import 'package:arjipagos/src/data/dataSource/local/BiometriaStorage.dart';
 import 'package:arjipagos/src/data/dataSource/local/DispositivoStorage.dart';
+import 'package:arjipagos/src/data/dataSource/local/LimpiezaLocalDeSesion.dart';
 import 'package:arjipagos/src/data/dataSource/local/ResenaNativa.dart';
 import 'package:arjipagos/src/data/dataSource/local/ResenaStorage.dart';
 import 'package:arjipagos/src/data/dataSource/local/SecureStorage.dart';
@@ -196,6 +197,11 @@ abstract class AppModule {
 
   @injectable
   TicketArchivoStorage get ticketArchivoStorage => TicketArchivoStorage();
+
+  /// Lo que `cerrarSesionCompleta` borra del teléfono fuera de la sesión:
+  /// descargas, foto de perfil en caché y avisos de la bandeja.
+  @injectable
+  LimpiezaLocalDeSesion get limpiezaLocalDeSesion => LimpiezaLocalDeSesion();
 
   @injectable
   TicketRepository get ticketRepository =>

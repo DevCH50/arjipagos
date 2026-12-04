@@ -204,6 +204,22 @@ Dos consecuencias prácticas:
 - **Al listar lo que falta para publicar, separar por máquina.** Que iOS esté subido no dice
   nada del estado de Android, y al revés.
 
+## Backend local: la VM de Homestead
+
+**El ArjiApp de desarrollo corre en una VM, no en la Linux:** `~/Projects/Laravel/Homestead-ArjiApp`.
+**Autorizado (Carlos, 2026-12-03 y 2026-12-04) a entrar y salir con `vagrant ssh` las veces que
+haga falta**, desde ese directorio, sin preguntar.
+
+- Dentro, ArjiApp está en `/var/www/arjiapp` (es `~/Projects/Laravel/ArjiApp`). Responde en
+  `http://localhost:8000` desde la Linux; desde los teléfonos, `http://<IP de la Linux>:8000`
+  (`hostname -I`).
+- La base es el PostgreSQL de la VM. Leer, sí: `vagrant ssh -c "cd /var/www/arjiapp && php artisan
+  tinker --execute='…'"`. **Escribir en tablas de negocio o en la configuración, no**: lo hace Carlos
+  desde la web (Admin → Configuración, p. ej. el modo mantenimiento).
+- Con la VM encendida el emulador de Android no arranca (VirtualBox ocupa KVM).
+- Entrar a la VM no es «meterse al backend»: tocar el código de ArjiApp sigue necesitando que
+  Carlos lo pida.
+
 ## Instrucciones para Release (Agente)
 
 > **Esto se ejecuta en la máquina Linux.** Ver la sección anterior.
@@ -356,8 +372,10 @@ an Apple Silicon Mac to build applications.»* Sin fecha todavía, y puede llega
 2027: el día que una versión de Flutter deje de compilar aquí, **no actualizar Flutter en esta Mac**
 hasta tener la Apple silicon, o la publicación de iOS se corta antes de tiempo. **2026-11-18:
 Flutter 3.50.0 todavía compila en Intel**: en su `flutter_tools` sigue siendo solo el aviso de
-`doctor.dart`, sin ningún bloqueo. **Las dos máquinas están en 3.50.0** (la Mac desde el
-2026-11-19, con el build iOS comprobado). Tienen que ir siempre a la par: el `pubspec.lock` resuelto
+`doctor.dart`, sin ningún bloqueo. **2026-12-04: la Linux pasó a 3.50.1** (solo arreglos; ninguno
+toca Intel ni iOS, revisado con `git log 3.50.0..3.50.1`). **La Mac sigue en 3.50.0 y tiene que
+subir a 3.50.1 antes del próximo build de iOS** (`flutter upgrade`, y después la limpieza
+obligatoria). Tienen que ir siempre a la par: el `pubspec.lock` resuelto
 con una versión fija paquetes (`test_api` 0.7.14 con la 3.50) que el `flutter_test` de otra no acepta,
 y un `flutter pub get` en la máquina atrasada lo reescribiría.
 
@@ -452,7 +470,7 @@ la interfaz de Flutter la pinta la app y no cambia.
 verdad.** Encargo de Carlos del 2026-09-17; no hace falta que lo vuelva a pedir. Hoy el SDK no
 tiene ninguna clase de ese estilo y `cupertino_ui` sigue reproduciendo el iOS anterior.
 
-**Revisado el 2026-09-24 con Flutter 3.47.4, el 2026-09-28 con 3.47.5 y el 2026-10-06 y 2026-10-07 con 3.47.6 y el 2026-10-08 con 3.47.7 y el 2026-10-26 con 3.47.8 y el 2026-11-18 con 3.50.0: sigue sin haberlo, y hay fecha.** Comprobado contra el
+**Revisado el 2026-09-24 con Flutter 3.47.4, el 2026-09-28 con 3.47.5 y el 2026-10-06 y 2026-10-07 con 3.47.6 y el 2026-10-08 con 3.47.7 y el 2026-10-26 con 3.47.8 y el 2026-11-18 con 3.50.0 y el 2026-12-04 con 3.50.1: sigue sin haberlo, y hay fecha.** Comprobado contra el
 SDK instalado, no contra un artículo:
 `grep -rliE "liquidglass|liquid_glass" $FLUTTER/packages/flutter/lib/` **no devuelve nada**, y en
 `$FLUTTER/packages/` no hay ningún `cupertino` suelto. El equipo de Flutter declaró en el issue
@@ -471,6 +489,7 @@ sigue en 1.1.1, sin novedades. **2026-10-07:** `cupertino_ui` 1.1.2, solo arregl
 solo arreglos (`CupertinoMagnifier`, `CupertinoPicker`); su changelog no menciona Liquid Glass.
 **2026-11-18:** Flutter 3.50.0 y `cupertino_ui` 1.1.7, solo arreglos (`CupertinoSlider`,
 `CupertinoSheetRoute`, `CupertinoActionSheet`); ni el SDK ni el changelog mencionan Liquid Glass.
+**2026-12-04:** Flutter 3.50.1 y `cupertino_ui` sigue en 1.1.7, sin novedades.
 
 Lo que hay en pub.dev —`cupertino_liquid_glass`, `liquid_glass_widgets`, `cupertino_native`— es o
 bien una imitación con `BackdropFilter`/shaders, o bien *platform views* nativas. Lo primero es la
@@ -757,6 +776,55 @@ fallo silencioso, sin crash. Hay test guardián:
 
 `ios/Runner/Info.plist` **debe** llevar `NSFaceIDUsageDescription`: sin esa clave iOS no da un
 error, **mata el proceso** en cuanto se invoca Face ID.
+
+## TLS: la app empaqueta las raíces del servidor
+
+`ConfianzaTls` **añade** (no sustituye: no es *pinning*) dos raíces a las del sistema, porque el
+`minSdk` es 24 y el almacén de un Android 7 se quedó en 2016:
+
+| Raíz | Para qué |
+| --- | --- |
+| `assets/certs/isrg_root_x1.pem` | Let's Encrypt, que el servidor usó hasta noviembre de 2026 |
+| `assets/certs/sectigo_public_server_root_r46.pem` | **ZeroSSL, desde el 2026-11-25.** Raíz de 2021: ningún Android 7 la trae |
+
+**Si `test/unit/confianza_tls_test.dart` falla en «Contra el servidor real», no es ruido: el servidor
+cambió de certificado y los teléfonos viejos se han quedado fuera.** Pasó con el cambio a ZeroSSL y
+se tomó por un fallo de red durante días. Ver qué raíz cierra la cadena con
+`openssl s_client -connect arjipagos.moriah.mx:443 -showcerts`, copiarla del almacén de Mozilla
+(`/etc/ssl/certs`), comprobar su huella y añadirla a `ConfianzaTls.rutasCertificados`, al
+`pubspec.yaml` y a `assets_declarados_test.dart`.
+
+**Lo empaquetado solo cubre las peticiones de Dart.** El `WebView` del pago usa el almacén del
+sistema: en un Android 7, la vuelta del pago a nuestro dominio solo valida si el **servidor** manda
+la R46 con firma cruzada de *USERTrust RSA*, que sí está en Android 7. Encargo al backend.
+
+## Modo mantenimiento: la app lo consulta en cuatro momentos
+
+**El servidor no bloquea nada**: `POST /login` no mira el mantenimiento y no lo va a mirar (decisión de
+Carlos, 2026-12-03, encargo `ENCARGO_MANTENIMIENTO_APP.md` en la raíz de ArjiApp). Todo el bloqueo es
+de la app, con `GET /api/v1/app/version`:
+
+| Momento | Quién | Detalle |
+| --- | --- | --- |
+| Arranque | `ActualizacionObserver`, primer frame | Forzado |
+| Volver del segundo plano | `ActualizacionObserver` | Si pasaron **30 s** (`intervaloRevisionMantenimiento`) |
+| Llegar al login | `LoginPage.initState` | Mismo intervalo; tras cerrar sesión siempre consulta, porque `logout()` borra la marca |
+| Pulsar «Entrar» | `LoginBloc._onLoginSubmitted` | Espera como mucho **5 s** (`timeoutVersionLogin`) y **no** llama al login si hay mantenimiento **o versión obligatoria** |
+
+- **Un fallo de la consulta nunca bloquea.** Ni en el arranque ni en «Entrar»: un servidor caído no
+  deja a nadie fuera, y el login fallará solo si no hay servidor.
+- **El aviso de versión *sugerida* sale como mucho cada 15 min** (`intervaloAvisoSugerido`, marca
+  `ultimo_aviso_sugerido`). Sin eso, con consultas cada 30 s el «Ahora no» no serviría de nada. La
+  obligatoria y el mantenimiento no se filtran.
+- **Nunca encima del pago.** Si `pago_webview` está **en la pila** —aunque tenga un diálogo sin nombre
+  encima, como el «¿cancelar el pago?»—, el diálogo espera a que salga
+  (`RutaActualObserver.pagoEnPila`). No basta con `hayPagoEnCurso`, que solo mira la ruta de arriba.
+- **El login no pinta su propio diálogo**: deja el resultado en `LoginState.bloqueo` y `LoginResponse`
+  se lo pasa al `ActualizacionBloc` (`ActualizacionBloqueoDetectadoEvent`), que abre el mismo del
+  arranque.
+
+Tests: `actualizacion_bloc_test.dart`, `login_bloc_test.dart` (grupo «Mantenimiento antes de entrar»)
+y `test/widgets/common/mantenimiento_sobre_pago_test.dart`.
 
 ## Emisores fiscales: cada uno es una app aparte, y no se pueden mezclar
 
@@ -1113,8 +1181,34 @@ dos lados, y hacen falta los dos:
    `…LimpiarSesion` a `MenuPrincipalBloc`, `EdoCtaListBloc`, `EdoCtaPagadosBloc` y
    `FacturaBloc`, y cada uno emite su **estado inicial entero**. No vale un `copyWith`: el de
    estos estados nunca vacía un campo (`familia ?? this.familia`), así que arrastraría lo del
-   usuario que se va. `CarritoBloc` y `NotificacionBloc` se recargan solos en el `initState` de
-   su página, y `BannerBloc` al montarse la tirilla.
+   usuario que se va. **Desde el 2026-12-04 también `CarritoBloc` (todos los emisores),
+   `NotificacionBloc`, `BannerBloc` y `LoginBloc`**, aunque los tres primeros se recarguen al abrir
+   su pantalla: mientras tanto seguían en memoria (el contador de avisos del anterior salía en el
+   menú del siguiente).
+
+   **El de `LoginBloc` es de seguridad.** Los validadores del formulario leen `state.email.error`,
+   no el texto del campo, y `LoginSubmitted` manda `state.email.value`/`state.password.value`. Sin
+   limpiarlo, tras cerrar sesión los campos salían vacíos pero el estado guardaba usuario y
+   contraseña: **pulsar «Iniciar Sesión» sin escribir nada volvía a entrar en la cuenta anterior**.
+
+   **Y cada limpiado invalida las cargas en vuelo** (`GeneracionDeSesion`, un contador por BLoC).
+   Los manejadores corren a la vez: una carga que esperaba al servidor volvía *después* del
+   limpiado y repintaba la familia del que se fue. Toda carga nueva de un BLoC de datos anota
+   `generacionDeSesion` al empezar y comprueba `esDeOtraSesion` tras cada `await`. Si el alta de FCM
+   termina tras el cierre, `MenuPrincipalBloc` manda la baja con el mismo token (el servidor borra
+   por usuario **y** token, así que no toca a otro).
+
+   Fuera de la memoria, `LimpiezaLocalDeSesion` borra los `.pdf`/`.zip` descargados (primer nivel
+   de la carpeta temporal), la foto de perfil de la caché y los avisos de la bandeja. **No se
+   borran, a propósito,** el `device_id` ni la preferencia biométrica. Tampoco se dejó de hacer el
+   `sharedPref.clear()` completo: la consulta de mantenimiento tras cerrar sesión depende de que
+   borre su marca. Tests: `limpiar_sesion_descarta_cargas_test.dart` y
+   `limpieza_local_de_sesion_test.dart`.
+
+   **`NotificacionBloc` nace vacío y el contador lo pide la campana** (`NotificacionBadgeButton`,
+   en su `initState`), una vez por cada entrada al menú. Con la carga en el `create`, el contador
+   solo se pedía una vez por arranque: tras cerrar sesión y entrar con otra cuenta la campana se
+   quedaba sin punto. Test: `test/widgets/notificaciones/campana_pide_contador_test.dart`.
 2. **Al entrar se recargan, y en orden.** `LoginResponse` **espera** (`await`) a que la sesión
    esté escrita antes de mandar los eventos de recarga, porque cada servicio lee el token y el
    `user_id` del almacenamiento. El guardado va directo por el `locator`, no por el BLoC: un

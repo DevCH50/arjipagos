@@ -10,13 +10,15 @@ import 'package:arjipagos/src/domain/useCases/edocta/EdoCtaUseCases.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart';
 import 'package:arjipagos/src/presentation/pages/menu_principal/bloc/MenuPrincipalEvent.dart';
 import 'package:arjipagos/src/presentation/pages/menu_principal/bloc/MenuPrincipalState.dart';
+import 'package:arjipagos/src/presentation/utils/GeneracionDeSesion.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// BLoC que gestiona el estado del Menú Principal.
 ///
 /// Maneja la carga de datos del usuario, la lista de items del menú
 /// y la navegación a las diferentes secciones de la aplicación.
-class MenuPrincipalBloc extends Bloc<MenuPrincipalEvent, MenuPrincipalState> {
+class MenuPrincipalBloc extends Bloc<MenuPrincipalEvent, MenuPrincipalState>
+    with GeneracionDeSesion {
   final AuthUseCases authUseCases;
   final EdoCtaUseCases edoCtaUseCases;
   final FcmService fcmService;
@@ -65,11 +67,17 @@ class MenuPrincipalBloc extends Bloc<MenuPrincipalEvent, MenuPrincipalState> {
     MenuPrincipalInitialEvent event,
     Emitter<MenuPrincipalState> emit,
   ) async {
+    // Si se cierra sesión mientras esta carga espera al servidor, lo que traiga
+    // es del usuario que se fue y no se pinta. Ver [GeneracionDeSesion].
+    final int generacion = generacionDeSesion;
     emit(state.copyWith(isLoading: true));
 
     try {
       // Obtener datos del usuario de la sesión
       final authResponse = await authUseCases.getUserSession.run();
+      if (esDeOtraSesion(generacion)) {
+        return;
+      }
 
       if (authResponse != null) {
         // Cargar datos básicos del usuario primero
@@ -83,11 +91,14 @@ class MenuPrincipalBloc extends Bloc<MenuPrincipalEvent, MenuPrincipalState> {
         ));
 
         // Registrar token FCM en el backend (sin bloquear la UI)
-        _registrarTokenFcm(authResponse.accessToken);
+        _registrarTokenFcm(authResponse.accessToken, generacion);
 
         // Intentar cargar alumnos y familia (puede fallar si no hay conexión)
         try {
           final resource = await edoCtaUseCases.getEstadosDeCuenta.run();
+          if (esDeOtraSesion(generacion)) {
+            return;
+          }
 
           if (resource is Success<EstadosDeCuentaResponse>) {
             final edoCtaResponse = resource.data;
@@ -100,6 +111,9 @@ class MenuPrincipalBloc extends Bloc<MenuPrincipalEvent, MenuPrincipalState> {
             emit(state.copyWith(isLoading: false));
           }
         } catch (e) {
+          if (esDeOtraSesion(generacion)) {
+            return;
+          }
           // Si falla la carga de alumnos, continuamos sin ellos
           emit(state.copyWith(isLoading: false));
         }
@@ -108,6 +122,9 @@ class MenuPrincipalBloc extends Bloc<MenuPrincipalEvent, MenuPrincipalState> {
         emit(state.copyWith(isLoading: false));
       }
     } catch (e) {
+      if (esDeOtraSesion(generacion)) {
+        return;
+      }
       emit(state.copyWith(
         isLoading: false,
         menuItems: MenuPrincipalState.defaultMenuItems,
@@ -131,14 +148,20 @@ class MenuPrincipalBloc extends Bloc<MenuPrincipalEvent, MenuPrincipalState> {
   ///
   /// Se llama sin `await` para no bloquear la carga del menú.
   /// Errores son ignorados — el usuario no debe ver fallos de FCM.
-  void _registrarTokenFcm(String authToken) {
+  ///
+  /// [generacion] es la de la carga que lo lanzó: ver [_registrarSiHaceFalta].
+  void _registrarTokenFcm(String authToken, int generacion) {
     Future(() async {
       try {
         final String? fcmToken = await fcmService.obtenerToken();
         if (fcmToken == null) {
           return;
         }
-        await _registrarSiHaceFalta(authToken: authToken, fcmToken: fcmToken);
+        await _registrarSiHaceFalta(
+          authToken: authToken,
+          fcmToken: fcmToken,
+          generacion: generacion,
+        );
       } catch (e) {
         AppLogger.warning('No se pudo registrar token FCM: $e', tag: 'FCM');
       }
@@ -147,10 +170,23 @@ class MenuPrincipalBloc extends Bloc<MenuPrincipalEvent, MenuPrincipalState> {
 
   /// Manda el registro al backend, saltándoselo si ese token ya se registró en
   /// este proceso. Ver [_ultimoTokenRegistrado].
+  ///
+  /// **Cierre de sesión a medias.** El registro corre sin `await` y puede
+  /// coincidir con un cierre de sesión. Si [generacion] ya no es la vigente
+  /// antes de mandarlo, no se manda. Si cambia mientras la petición viaja, el
+  /// `DELETE` del cierre pudo llegar al servidor **antes** que este alta, y el
+  /// teléfono quedaría recibiendo los push del usuario que se fue: se manda
+  /// otra baja con el mismo token de acceso. El servidor borra por usuario del
+  /// token **y** token FCM, así que esa baja nunca toca la fila de otro usuario.
   Future<void> _registrarSiHaceFalta({
     required String authToken,
     required String fcmToken,
+    required int generacion,
   }) async {
+    if (esDeOtraSesion(generacion)) {
+      return;
+    }
+
     if (_ultimoTokenRegistrado == fcmToken) {
       AppLogger.info(
         'Token FCM ya registrado en esta sesión, no se repite',
@@ -171,6 +207,14 @@ class MenuPrincipalBloc extends Bloc<MenuPrincipalEvent, MenuPrincipalState> {
       deviceId: await dispositivoStorage.obtenerDeviceId(),
     );
 
+    if (esDeOtraSesion(generacion)) {
+      // Se cerró sesión mientras viajaba. La marca ya la soltó el limpiado.
+      if (resultado is Success<bool>) {
+        await fcmService.eliminarToken(authToken: authToken, fcmToken: fcmToken);
+      }
+      return;
+    }
+
     // Si falló, se suelta la marca para que el siguiente intento no se la salte.
     if (resultado is! Success<bool>) {
       _ultimoTokenRegistrado = null;
@@ -189,12 +233,14 @@ class MenuPrincipalBloc extends Bloc<MenuPrincipalEvent, MenuPrincipalState> {
     // Se suelta la marca del token: el siguiente usuario que entre en este
     // teléfono tiene que registrarse, aunque el token del aparato sea el mismo.
     _ultimoTokenRegistrado = null;
+    invalidarGeneracion();
     emit(const MenuPrincipalState());
   }
 
   /// Re-registra el token FCM en el backend cuando Firebase lo rota
   /// automáticamente (reinstalación, actualización de Google Play Services, etc.).
   void _onFcmTokenRefresh(String newToken) {
+    final int generacion = generacionDeSesion;
     Future(() async {
       try {
         final authResponse = await authUseCases.getUserSession.run();
@@ -204,6 +250,7 @@ class MenuPrincipalBloc extends Bloc<MenuPrincipalEvent, MenuPrincipalState> {
         await _registrarSiHaceFalta(
           authToken: authResponse.accessToken,
           fcmToken: newToken,
+          generacion: generacion,
         );
         AppLogger.info('Token FCM renovado y re-registrado en backend', tag: 'FCM');
       } catch (e) {

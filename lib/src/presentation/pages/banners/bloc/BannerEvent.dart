@@ -58,3 +58,10 @@ class BannerAbrirDetalleEvent extends BannerEvent {
 class BannerDetalleAtendidoEvent extends BannerEvent {
   const BannerDetalleAtendidoEvent();
 }
+
+/// Cierre de sesión: vacía la tirilla y la nota pendiente de abrir.
+///
+/// Lo manda `cerrarSesionCompleta`.
+class BannerLimpiarSesionEvent extends BannerEvent {
+  const BannerLimpiarSesionEvent();
+}

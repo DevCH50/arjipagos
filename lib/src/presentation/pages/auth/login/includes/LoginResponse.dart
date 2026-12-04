@@ -4,7 +4,10 @@ import 'package:arjipagos/src/domain/models/AuthResponse.dart';
 import 'package:arjipagos/src/di/RegistroEmisores.dart';
 import 'package:arjipagos/src/domain/useCases/auth/AuthUseCases.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart';
+import 'package:arjipagos/src/presentation/pages/actualizacion/bloc/ActualizacionBloc.dart';
+import 'package:arjipagos/src/presentation/pages/actualizacion/bloc/ActualizacionEvent.dart';
 import 'package:arjipagos/src/presentation/pages/auth/login/bloc/LoginBloc.dart';
+import 'package:arjipagos/src/presentation/pages/auth/login/bloc/LoginEvent.dart';
 import 'package:arjipagos/src/presentation/pages/auth/login/bloc/LoginState.dart';
 import 'package:arjipagos/src/presentation/pages/edo_cta/bloc/EdoCtaListBloc.dart';
 import 'package:arjipagos/src/presentation/pages/edo_cta/bloc/EdoCtaListEvent.dart';
@@ -22,6 +25,25 @@ class LoginResponse extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<LoginBloc, LoginState>(
+      listenWhen: (previous, current) =>
+          current.bloqueo != null && previous.bloqueo != current.bloqueo,
+      listener: _mostrarBloqueo,
+      child: _respuesta(),
+    );
+  }
+
+  /// Pasa el bloqueo detectado al pulsar "Entrar" al `ActualizacionBloc`, que
+  /// abre el mismo diálogo del arranque desde `ActualizacionObserver`.
+  void _mostrarBloqueo(BuildContext context, LoginState state) {
+    context
+        .read<ActualizacionBloc>()
+        .add(ActualizacionBloqueoDetectadoEvent(state.bloqueo!));
+    context.read<LoginBloc>().add(const LoginBloqueoAtendido());
+  }
+
+  /// Indicador de carga y diálogos de la respuesta del login.
+  Widget _respuesta() {
     return BlocConsumer<LoginBloc, LoginState>(
       listenWhen: (previous, current) => previous.response != current.response,
       listener: (context, state) {

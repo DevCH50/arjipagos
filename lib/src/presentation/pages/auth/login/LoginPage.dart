@@ -1,3 +1,5 @@
+import 'package:arjipagos/src/presentation/pages/actualizacion/bloc/ActualizacionBloc.dart';
+import 'package:arjipagos/src/presentation/pages/actualizacion/bloc/ActualizacionEvent.dart';
 import 'package:arjipagos/src/presentation/pages/auth/login/bloc/LoginBloc.dart';
 import 'package:arjipagos/src/presentation/pages/auth/login/includes/LoginContent.dart';
 import 'package:arjipagos/src/presentation/pages/auth/login/includes/LoginResponse.dart';
@@ -15,6 +17,20 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   LoginBloc? bloc;
   final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Revisa el modo mantenimiento al llegar al login, para que el aviso salga
+    // antes de que el usuario escriba su contraseña. Se hace aquí porque a
+    // esta ruta se llega por varios caminos (cierre de sesión, cerrojo,
+    // cambio de contraseña, fallo de cobro, splash). Sin forzar: en el
+    // arranque en frío la consulta del primer frame es de hace menos de 30 s
+    // y no se repite; tras cerrar sesión, `logout()` borró la marca y sí se
+    // consulta.
+    context.read<ActualizacionBloc>().add(const ActualizacionVerificarEvent());
+  }
 
   @override
   void dispose() {

@@ -48,8 +48,23 @@ class AppDurations {
 
   /// Tiempo mínimo entre dos consultas de versión al backend.
   ///
-  /// La revisión se dispara al arrancar y cada vez que la app vuelve del
-  /// segundo plano; sin este intervalo, alternar entre apps generaría una
-  /// petición por cada regreso.
-  static const Duration intervaloRevisionVersion = Duration(minutes: 15);
+  /// La revisión se dispara al arrancar, al llegar al login y cada vez que la
+  /// app vuelve del segundo plano. Es corto porque de esa consulta depende el
+  /// **modo mantenimiento**: quien tenía la app abierta cuando se activó tiene
+  /// que verlo en cuanto vuelva. Sin ningún intervalo, cada parpadeo de primer
+  /// plano —el diálogo de huella, el selector de archivos— sería una petición.
+  static const Duration intervaloRevisionMantenimiento = Duration(seconds: 30);
+
+  /// Tiempo mínimo entre dos avisos de actualización **sugerida**.
+  ///
+  /// Con consultas cada 30 s, el aviso que se descarta con "Ahora no" volvería
+  /// a salir casi en cada regreso a la app. Solo aplica a la sugerida: la
+  /// obligatoria y el mantenimiento se muestran siempre.
+  static const Duration intervaloAvisoSugerido = Duration(minutes: 15);
+
+  /// Espera máxima de la consulta de versión al pulsar "Entrar".
+  ///
+  /// El usuario está mirando el botón: si el servidor no contesta en este
+  /// tiempo, se sigue con el login como si no hubiera mantenimiento.
+  static const Duration timeoutVersionLogin = Duration(seconds: 5);
 }

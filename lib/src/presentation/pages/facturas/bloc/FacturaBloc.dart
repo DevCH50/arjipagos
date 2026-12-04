@@ -5,6 +5,7 @@ import 'package:arjipagos/src/domain/useCases/facturas/FacturaUseCases.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart' as utils;
 import 'package:arjipagos/src/presentation/pages/facturas/bloc/FacturaEvent.dart';
 import 'package:arjipagos/src/presentation/pages/facturas/bloc/FacturaState.dart';
+import 'package:arjipagos/src/presentation/utils/GeneracionDeSesion.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// BLoC que gestiona el estado de la página de Facturas.
@@ -13,7 +14,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// El proceso de compartir (base64 → archivo temporal → share_plus)
 /// se gestiona en la capa de presentación para mantener BLoC libre
 /// de dependencias de plataforma.
-class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
+class FacturaBloc extends Bloc<FacturaEvent, FacturaState>
+    with GeneracionDeSesion {
   final FacturaUseCases facturaUseCases;
 
   FacturaBloc(this.facturaUseCases) : super(FacturaState.initial()) {
@@ -39,11 +41,18 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
   }
 
   /// Ejecuta la carga de facturas desde el servidor.
+  ///
+  /// Lo que llegue después de un cierre de sesión se descarta: ver
+  /// [GeneracionDeSesion].
   Future<void> _cargarFacturas(Emitter<FacturaState> emit) async {
+    final int generacion = generacionDeSesion;
     try {
       emit(state.copyWith(isLoading: true, clearError: true));
 
       final result = await facturaUseCases.getFacturas.run();
+      if (esDeOtraSesion(generacion)) {
+        return;
+      }
 
       if (result is utils.Success<FacturaResponse>) {
         final data = result.data;
@@ -60,6 +69,9 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
         ));
       }
     } catch (e) {
+      if (esDeOtraSesion(generacion)) {
+        return;
+      }
       // El detalle técnico va al log; al usuario solo un mensaje legible.
       AppLogger.error('Error inesperado cargando facturas: $e', tag: 'Factura');
       emit(state.copyWith(
@@ -77,6 +89,7 @@ class FacturaBloc extends Bloc<FacturaEvent, FacturaState> {
     FacturaLimpiarSesionEvent event,
     Emitter<FacturaState> emit,
   ) {
+    invalidarGeneracion();
     emit(FacturaState.initial());
   }
 }

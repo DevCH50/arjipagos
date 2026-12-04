@@ -7,6 +7,7 @@ import 'package:arjipagos/src/domain/useCases/edocta/EdoCtaPagadosUseCases.dart'
 import 'package:arjipagos/src/domain/utils/Resource.dart' as utils;
 import 'package:arjipagos/src/presentation/pages/edo_cta_pagados/bloc/EdoCtaPagadosEvent.dart';
 import 'package:arjipagos/src/presentation/pages/edo_cta_pagados/bloc/EdoCtaPagadosState.dart';
+import 'package:arjipagos/src/presentation/utils/GeneracionDeSesion.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -26,7 +27,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// backend: el push viaja por los servidores de Google y esa liga lleva datos
 /// del pago. Con `alumno_id` basta — la app pide el ticket por su propia API
 /// autenticada, que es lo que ya hace esta pantalla.
-class EdoCtaPagadosBloc extends Bloc<EdoCtaPagadosEvent, EdoCtaPagadosState> {
+class EdoCtaPagadosBloc extends Bloc<EdoCtaPagadosEvent, EdoCtaPagadosState>
+    with GeneracionDeSesion {
   final EdoCtaPagadosUseCases edoCtaPagadosUseCases;
 
   StreamSubscription<RemoteMessage>? _fcmPrimerPlanoSub;
@@ -133,7 +135,13 @@ class EdoCtaPagadosBloc extends Bloc<EdoCtaPagadosEvent, EdoCtaPagadosState> {
       'ticket_folio: ${event.ticketFolio})',
       tag: 'EdoCtaPagados',
     );
+    final int generacion = generacionDeSesion;
     await _cargarPagosRealizados(emit);
+    // Si se cerró sesión mientras cargaba, no se navega a Pagos Realizados:
+    // el usuario ya está en el login.
+    if (esDeOtraSesion(generacion)) {
+      return;
+    }
     emit(state.copyWith(
       debeNavegar: true,
       alumnoDestacadoId: event.alumnoId,
@@ -178,12 +186,19 @@ class EdoCtaPagadosBloc extends Bloc<EdoCtaPagadosEvent, EdoCtaPagadosState> {
   }
 
   /// Consulta los pagos realizados y emite el estado correspondiente.
+  ///
+  /// Lo que llegue después de un cierre de sesión se descarta: ver
+  /// [GeneracionDeSesion].
   Future<void> _cargarPagosRealizados(Emitter<EdoCtaPagadosState> emit) async {
+    final int generacion = generacionDeSesion;
     try {
       emit(state.copyWith(isLoading: true, errorMessage: null));
 
       final result =
           await edoCtaPagadosUseCases.getEstadosDeCuentaPagados.run();
+      if (esDeOtraSesion(generacion)) {
+        return;
+      }
 
       if (result is utils.Success<EstadosDeCuentaResponse>) {
         final data = result.data;
@@ -199,6 +214,9 @@ class EdoCtaPagadosBloc extends Bloc<EdoCtaPagadosEvent, EdoCtaPagadosState> {
         ));
       }
     } catch (e) {
+      if (esDeOtraSesion(generacion)) {
+        return;
+      }
       // El detalle técnico va al log; al usuario solo un mensaje legible.
       AppLogger.error(
         'Error inesperado cargando pagos realizados: $e',
@@ -219,6 +237,7 @@ class EdoCtaPagadosBloc extends Bloc<EdoCtaPagadosEvent, EdoCtaPagadosState> {
     EdoCtaPagadosLimpiarSesionEvent event,
     Emitter<EdoCtaPagadosState> emit,
   ) {
+    invalidarGeneracion();
     emit(EdoCtaPagadosState.initial());
   }
 }

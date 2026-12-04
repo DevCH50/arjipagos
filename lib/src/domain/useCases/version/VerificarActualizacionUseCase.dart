@@ -31,8 +31,10 @@ class VerificarActualizacionUseCase {
   });
 
   /// Ejecuta la verificación.
-  Future<ResultadoActualizacion> run() async {
-    final resource = await repository.getVersion();
+  ///
+  /// [timeout] acota la espera de la consulta (ver `VersionRepository`).
+  Future<ResultadoActualizacion> run({Duration? timeout}) async {
+    final resource = await repository.getVersion(timeout: timeout);
 
     if (resource is! Success<VersionApp>) {
       // El repositorio ya dejó el detalle en el log; aquí solo se decide

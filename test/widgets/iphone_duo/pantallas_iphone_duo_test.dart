@@ -38,6 +38,9 @@ import 'package:arjipagos/src/domain/useCases/resena/RegistrarPagoExitosoUseCase
 import 'package:arjipagos/src/domain/useCases/resena/ResenaUseCases.dart';
 import 'package:arjipagos/src/domain/useCases/resena/SolicitarResenaUseCase.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart';
+import 'package:arjipagos/src/presentation/pages/actualizacion/bloc/ActualizacionBloc.dart';
+import 'package:arjipagos/src/presentation/pages/actualizacion/bloc/ActualizacionEvent.dart';
+import 'package:arjipagos/src/presentation/pages/actualizacion/bloc/ActualizacionState.dart';
 import 'package:arjipagos/src/presentation/pages/auth/login/LoginPage.dart';
 import 'package:arjipagos/src/presentation/pages/auth/login/bloc/LoginBloc.dart';
 import 'package:arjipagos/src/presentation/pages/auth/login/bloc/LoginEvent.dart';
@@ -96,6 +99,11 @@ class _MockFacturaBloc extends MockBloc<FacturaEvent, FacturaState>
 
 class _MockLoginBloc extends MockBloc<LoginEvent, LoginState>
     implements LoginBloc {}
+
+/// `LoginPage` pide una revisión de mantenimiento al montarse.
+class _MockActualizacionBloc
+    extends MockBloc<ActualizacionEvent, ActualizacionState>
+    implements ActualizacionBloc {}
 
 class _MockBiometriaBloc extends MockBloc<BiometriaEvent, BiometriaState>
     implements BiometriaBloc {}
@@ -276,6 +284,13 @@ void main() {
       initialState: const LoginState(),
     );
 
+    final actualizacion = _MockActualizacionBloc();
+    whenListen(
+      actualizacion,
+      const Stream<ActualizacionState>.empty(),
+      initialState: const ActualizacionState(),
+    );
+
     final biometria = _MockBiometriaBloc();
     whenListen(
       biometria,
@@ -295,6 +310,7 @@ void main() {
       BlocProvider<BannerBloc>.value(value: banners),
       BlocProvider<FacturaBloc>.value(value: facturas),
       BlocProvider<LoginBloc>.value(value: login),
+      BlocProvider<ActualizacionBloc>.value(value: actualizacion),
       BlocProvider<BiometriaBloc>.value(value: biometria),
     ];
   }

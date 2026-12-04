@@ -29,8 +29,13 @@ class VersionService {
 
   /// Consulta la política de versión de esta plataforma.
   ///
+  /// [timeout] es la espera máxima: el general en el arranque, y uno corto
+  /// cuando el usuario está esperando, como al pulsar "Entrar".
+  ///
   /// Retorna [Success] con [VersionApp] o [Error] con un mensaje legible.
-  Future<Resource<VersionApp>> getVersion() async {
+  Future<Resource<VersionApp>> getVersion({
+    Duration timeout = AppDurations.httpTimeout,
+  }) async {
     try {
       final Uri url = ApiConfig.buildUri(
         Endpoints.appVersion,
@@ -41,7 +46,7 @@ class VersionService {
 
       final response = await http
           .get(url, headers: {'Accept': 'application/json'})
-          .timeout(AppDurations.httpTimeout);
+          .timeout(timeout);
 
       AppLogger.httpResponse(response.statusCode, url.toString());
 

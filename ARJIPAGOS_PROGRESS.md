@@ -14,6 +14,73 @@ el 2026-09-28. **Llaves de producción puestas** (confirmado por Carlos el 2026-
 el `.env` del backend). Ese día los conceptos del EF2 ya llegaban a un tutor normal en el Oppo. Falta
 ver el primer cobro real de producción por OpenPay desde la app.
 
+### 2026-12-04 — Cerrar sesión borra todo lo del usuario (Linux)
+
+Pedido de Carlos: que los datos del tutor se vuelvan a leer en cada login y que al cerrar sesión no
+quede nada del anterior. Releer al entrar ya funcionaba; lo que fallaba era lo que **quedaba**:
+
+- **Fallo de seguridad corregido:** tras cerrar sesión, «Iniciar Sesión» con los campos vacíos
+  volvía a entrar en la cuenta anterior (el `LoginBloc` guardaba usuario y contraseña). Ahora se
+  vacía (`LoginLimpiarSesion`). Reproducido antes y comprobado después en el Galaxy y en el Oppo:
+  sale «Campos incompletos».
+- **Cargas en vuelo:** `GeneracionDeSesion` (mixin) en MenuPrincipal, EdoCtaList, EdoCtaPagados,
+  Factura, Notificacion, Banner y Carrito. Una respuesta tardía ya no repinta al usuario anterior;
+  si el alta de FCM acaba tras el cierre, se manda la baja con el mismo token.
+- **También se vacían** `CarritoBloc` (todos los emisores), `NotificacionBloc` y `BannerBloc`.
+- **`LimpiezaLocalDeSesion`:** borra los `.pdf`/`.zip` descargados, la foto de perfil en caché y
+  los avisos de la bandeja. Conserva `device_id`, biometría y las subcarpetas de los plugins.
+  Comprobado con `run-as` en los dos teléfonos: se borran el ticket y la factura de prueba, se
+  quedan el `.txt` y `libCachedImageData/`.
+- **Regresión encontrada en el Galaxy y corregida:** con `NotificacionBloc` vaciándose, la campana
+  perdía el punto en el segundo login. Ahora nace vacío y el contador lo pide la campana al
+  montarse. Comprobado en los dos teléfonos (login tras cerrar sesión y arranque con sesión).
+- Tests: `limpiar_sesion_descarta_cargas_test.dart` (10), `limpieza_local_de_sesion_test.dart`
+  (4), `campana_pide_contador_test.dart` (1), y `sesion_no_arrastra_usuario_anterior_test.dart`
+  ampliado. Suite: 1250 en verde; solo falla `confianza_tls_test.dart`, como antes.
+- Lo que depende del servidor (`GET /me`, revocar tokens, las rutas que exponen otros usuarios) se
+  dejó en `ENCARGO_PERFIL_Y_SESION_DESDE_SERVIDOR.md`, en la raíz de ArjiApp. El 401 general de la
+  app espera a ese encargo.
+- **Revisión antes del commit** (un agente revisó el diff entero). Encontró dos fallos de hoy, ya
+  corregidos y con test:
+  - Arrancando con sesión guardada, el `LoginBloc` nacía en el propio cierre de sesión, y su carga
+    inicial volvía a meter el token del que se iba. Ahora usa `GeneracionDeSesion`.
+  - Una carga que empezara durante la baja de FCM leía la sesión vieja. `CierreDeSesion` vacía los
+    BLoCs otra vez después del `logout`.
+- **TLS (grave, venía de antes):** el 2026-11-25 producción pasó a ZeroSSL (raíz Sectigo R46), que
+  Android 7 no tiene. La app solo empaquetaba ISRG X1 y el test de TLS fallaba desde entonces; se
+  tomó por un fallo de red. Ahora empaqueta también la R46 (`ConfianzaTls`, asset, tests).
+- **Flutter 3.50.1** en la Linux y parches compatibles (`flutter_bloc` 9.1.2, `pdfx` 2.11.1,
+  `local_auth_android` 2.3.1, `bloc_test` 10.0.1…). Los saltos mayores siguen bloqueados, por lo
+  que dice CLAUDE.md. **La Mac tiene que pasar a 3.50.1.** Liquid Glass: sigue sin haberlo.
+- Suite: **1259 en verde, sin ningún fallo**.
+
+### 2026-12-03 — Modo mantenimiento también después del arranque (Linux)
+
+- **El problema** (encargo `ENCARGO_MANTENIMIENTO_APP.md` de ArjiApp): la app solo veía el
+  mantenimiento al arrancar. Quien cerraba sesión y volvía a entrar no se enteraba, y al volver del
+  segundo plano solo se consultaba cada 15 min.
+- **Hecho:** se consulta también al llegar al login y al pulsar «Entrar» (5 s como mucho, sin llamar al
+  login si hay mantenimiento u obligatoria), y al volver del segundo plano cada 30 s. El aviso
+  sugerido sigue saliendo como mucho cada 15 min. El diálogo nunca sale con `pago_webview` en la pila:
+  espera a que se cierre.
+- **Tests:** 1235 en verde. El único rojo, `confianza_tls_test.dart` (contra el servidor real), ya
+  fallaba antes de estos cambios.
+- **Probado en dispositivo el mismo día** contra el ArjiApp de Homestead, con CATutorP533 (debug,
+  mantenimiento encendido y apagado por Carlos desde la web):
+
+  | Paso del encargo | Galaxy S26 | Oppo |
+  | --- | --- | --- |
+  | 1 · «Iniciar Sesión» con mantenimiento: diálogo y **sin** `POST /login` | ✅ | ✅ |
+  | 2 · Cerrar sesión: el diálogo sale en el login | ✅ | ✅ |
+  | 3 · Volver del segundo plano tras 30 s: diálogo encima del menú | ✅ | ✅ |
+  | 5 · Apagar y «Reintentar»: deja seguir y el login entra | ✅ | ✅ |
+  | 6 · Sin red: la consulta falla y no bloquea | — (adb por wifi) | ✅ |
+
+- **Pendiente:** el diálogo sobre el pago (con P811 y OpenPay, sin teclear tarjeta) y el emulador
+  Android 7, que no arranca con la VM de Homestead encendida (KVM ocupado por VirtualBox).
+- **Ojo:** los dos teléfonos llevan la build de depuración contra el servidor local; para volver a la
+  de la tienda hay que desinstalarla y reinstalar desde Play.
+
 ### 2026-11-19 — 1.0.36+45: vuelve el aviso de edge-to-edge de Play y se conserva la firma (Linux)
 
 - **El aviso:** con la 1.0.35+44 ya publicada, Play Console volvió a dar «Es posible que la vista de

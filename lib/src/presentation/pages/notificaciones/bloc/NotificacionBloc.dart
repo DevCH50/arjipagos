@@ -10,6 +10,7 @@ import 'package:arjipagos/src/domain/utils/Resource.dart' as utils;
 import 'package:arjipagos/src/presentation/pages/notificaciones/bloc/NotificacionEvent.dart';
 import 'package:arjipagos/src/presentation/pages/notificaciones/bloc/NotificacionState.dart';
 import 'package:arjipagos/src/presentation/pages/edo_cta_pagados/bloc/EdoCtaPagadosBloc.dart';
+import 'package:arjipagos/src/presentation/utils/GeneracionDeSesion.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -24,7 +25,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 ///   primer plano y activar el indicador visual de nueva notificación.
 ///
 /// Depende de [NotificacionUseCases] para acceder a la capa de dominio.
-class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
+class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState>
+    with GeneracionDeSesion {
   /// Casos de uso del dominio para la gestión de notificaciones.
   final NotificacionUseCases notificacionUseCases;
 
@@ -58,6 +60,7 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
     on<ResetNuevaNotificacionEvent>(_onResetNuevaNotificacion);
     on<NotificacionAbiertaDesdeBackgroundEvent>(_onNotificacionAbiertaDesdeBackground);
     on<ResetDebeNavegarEvent>(_onResetDebeNavegar);
+    on<NotificacionLimpiarSesionEvent>(_onLimpiarSesion);
 
     // Caso 1: app en primer plano → FCM entrega el mensaje directamente.
     _fcmForegroundSub =
@@ -200,6 +203,8 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
     NotificacionInicialEvent event,
     Emitter<NotificacionState> emit,
   ) async {
+    // Ver [GeneracionDeSesion]: si se cierra sesión mientras espera, se calla.
+    final int generacion = generacionDeSesion;
     // Indicar carga inicial, limpiar errores anteriores y resetear paginación.
     emit(state.copyWith(
       isLoading: true,
@@ -216,7 +221,7 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
         notificacionUseCases.getCountNoLeidas.run(),
       ]);
 
-      if (emit.isDone) {
+      if (emit.isDone || esDeOtraSesion(generacion)) {
         return;
       }
 
@@ -256,7 +261,7 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
         clearError: true,
       ));
     } catch (e) {
-      if (emit.isDone) {
+      if (emit.isDone || esDeOtraSesion(generacion)) {
         return;
       }
       AppLogger.error('Error inesperado al cargar notificaciones: $e',
@@ -275,6 +280,8 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
     CargarMasNotificacionesEvent event,
     Emitter<NotificacionState> emit,
   ) async {
+    // Ver [GeneracionDeSesion]: si se cierra sesión mientras espera, se calla.
+    final int generacion = generacionDeSesion;
     // Evitar peticiones redundantes.
     if (state.isCargandoMas || !state.hayMas) {
       return;
@@ -288,7 +295,7 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
         page: siguientePagina,
       );
 
-      if (emit.isDone) {
+      if (emit.isDone || esDeOtraSesion(generacion)) {
         return;
       }
 
@@ -312,7 +319,7 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
         emit(state.copyWith(isCargandoMas: false));
       }
     } catch (e) {
-      if (emit.isDone) {
+      if (emit.isDone || esDeOtraSesion(generacion)) {
         return;
       }
       AppLogger.error('Error inesperado al cargar más notificaciones: $e',
@@ -332,6 +339,8 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
     MarcarLeidaEvent event,
     Emitter<NotificacionState> emit,
   ) async {
+    // Ver [GeneracionDeSesion]: si se cierra sesión mientras espera, se calla.
+    final int generacion = generacionDeSesion;
     // Sin identificador válido no hay nada que marcar, ni aquí ni en el
     // servidor. Se sale en silencio: la notificación se reconcilia en la
     // siguiente carga de la lista.
@@ -357,7 +366,7 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
     try {
       final resultado = await notificacionUseCases.marcarLeida.run(event.id);
 
-      if (emit.isDone) {
+      if (emit.isDone || esDeOtraSesion(generacion)) {
         return;
       }
 
@@ -386,7 +395,7 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
         emit(state.copyWith(errorMessage: resultado.msg));
       }
     } catch (e) {
-      if (emit.isDone) {
+      if (emit.isDone || esDeOtraSesion(generacion)) {
         return;
       }
       AppLogger.error('Error inesperado al marcar notificación como leída: $e',
@@ -405,10 +414,12 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
     MarcarTodasLeidasEvent event,
     Emitter<NotificacionState> emit,
   ) async {
+    // Ver [GeneracionDeSesion]: si se cierra sesión mientras espera, se calla.
+    final int generacion = generacionDeSesion;
     try {
       final resultado = await notificacionUseCases.marcarTodasLeidas.run();
 
-      if (emit.isDone) {
+      if (emit.isDone || esDeOtraSesion(generacion)) {
         return;
       }
 
@@ -427,7 +438,7 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
         emit(state.copyWith(errorMessage: resultado.msg));
       }
     } catch (e) {
-      if (emit.isDone) {
+      if (emit.isDone || esDeOtraSesion(generacion)) {
         return;
       }
       AppLogger.error(
@@ -447,10 +458,12 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
     ActualizarContadorEvent event,
     Emitter<NotificacionState> emit,
   ) async {
+    // Ver [GeneracionDeSesion]: si se cierra sesión mientras espera, se calla.
+    final int generacion = generacionDeSesion;
     try {
       final resultado = await notificacionUseCases.getCountNoLeidas.run();
 
-      if (emit.isDone) {
+      if (emit.isDone || esDeOtraSesion(generacion)) {
         return;
       }
 
@@ -460,7 +473,7 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
         emit(state.copyWith(errorMessage: resultado.msg));
       }
     } catch (e) {
-      if (emit.isDone) {
+      if (emit.isDone || esDeOtraSesion(generacion)) {
         return;
       }
       AppLogger.error(
@@ -526,6 +539,8 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
     NotificacionAbiertaDesdeBackgroundEvent event,
     Emitter<NotificacionState> emit,
   ) async {
+    // Ver [GeneracionDeSesion]: si se cierra sesión mientras espera, se calla.
+    final int generacion = generacionDeSesion;
     // Activar el punto rojo pulsante y la señal de navegación automática.
     emit(state.copyWith(hayNueva: true, debeNavegar: true));
 
@@ -533,7 +548,7 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
     try {
       final resultado = await notificacionUseCases.getCountNoLeidas.run();
 
-      if (emit.isDone) {
+      if (emit.isDone || esDeOtraSesion(generacion)) {
         return;
       }
 
@@ -548,5 +563,18 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState> {
         tag: 'FCM',
       );
     }
+  }
+
+  /// Devuelve el BLoC a su estado inicial al cerrar sesión.
+  ///
+  /// Estado entero y no un `copyWith`, que nunca vacía la lista: si no, los
+  /// avisos del usuario que se va seguirían en memoria. Al pasar `noLeidas` a
+  /// cero, [onChange] apaga también el globo del icono de la app.
+  void _onLimpiarSesion(
+    NotificacionLimpiarSesionEvent event,
+    Emitter<NotificacionState> emit,
+  ) {
+    invalidarGeneracion();
+    emit(const NotificacionState());
   }
 }

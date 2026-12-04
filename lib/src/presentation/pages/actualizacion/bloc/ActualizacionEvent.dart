@@ -1,3 +1,4 @@
+import 'package:arjipagos/src/domain/models/version/EstadoActualizacion.dart';
 import 'package:equatable/equatable.dart';
 
 /// Eventos del BLoC de actualización de la app.
@@ -39,4 +40,15 @@ class ActualizacionDialogoMostradoEvent extends ActualizacionEvent {
 /// El usuario descartó un aviso sugerido: se vuelve al estado neutro.
 class ActualizacionDialogoCerradoEvent extends ActualizacionEvent {
   const ActualizacionDialogoCerradoEvent();
+}
+
+/// El login ya consultó al servidor y el resultado bloquea: se publica tal
+/// cual, sin volver a preguntar, para que salga el mismo diálogo del arranque.
+class ActualizacionBloqueoDetectadoEvent extends ActualizacionEvent {
+  final ResultadoActualizacion resultado;
+
+  const ActualizacionBloqueoDetectadoEvent(this.resultado);
+
+  @override
+  List<Object?> get props => [resultado.estado, resultado.mensaje];
 }

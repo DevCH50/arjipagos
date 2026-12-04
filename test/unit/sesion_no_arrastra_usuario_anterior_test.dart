@@ -45,6 +45,16 @@ void main() {
         'EdoCtaListLimpiarSesionEvent',
         'EdoCtaPagadosLimpiarSesionEvent',
         'FacturaLimpiarSesionEvent',
+        // Desde el 2026-12-04 también los que se recargan al abrir su pantalla
+        // (mientras tanto, el contador de avisos del anterior seguía en el
+        // menú) y el del login, que guardaba usuario y contraseña: con los
+        // campos vacíos, «Iniciar Sesión» volvía a entrar en esa cuenta.
+        'CarritoLimpiarSesionEvent',
+        'NotificacionLimpiarSesionEvent',
+        'BannerLimpiarSesionEvent',
+        'LoginLimpiarSesion',
+        // Descargas, foto de perfil en caché y avisos de la bandeja.
+        'LimpiezaLocalDeSesion',
       ];
 
       for (final evento in eventosDeLimpieza) {
@@ -58,6 +68,20 @@ void main() {
       }
     });
 
+    test('vuelve a vaciar los BLoCs después del logout', () {
+      // Entre el primer vaciado y el logout está la baja de FCM, una llamada
+      // de red. Una carga que empezara en ese hueco leía la sesión del que se
+      // va con la generación ya nueva: solo la segunda pasada la descarta.
+      final codigo = _sinComentarios(cierreDeSesion);
+      final logout = codigo.indexOf('await authUseCases.logout.run();');
+      expect(logout, greaterThan(-1));
+      expect(
+        codigo.indexOf('limpiarBlocs();', logout),
+        greaterThan(logout),
+        reason: 'Falta la segunda pasada de limpiarBlocs() tras el logout.',
+      );
+    });
+
     test('no se olvida ningún BLoC de datos nuevo de blocProviders', () {
       // TODO BLoC de `blocProviders` tiene que vaciarse en
       // `cerrarSesionCompleta` o estar justificado aquí abajo como exento.
@@ -69,16 +93,11 @@ void main() {
       // expresión que recortaba cada `BlocProvider` se comía el siguiente si
       // había un comentario entre los dos. Ahora se exige clasificar a todos.
       const exentos = {
-        // No guardan datos del usuario: son formularios o vigilantes.
+        // No guardan datos del usuario: son vigilantes, o un formulario que
+        // vive dentro de su propia pantalla y muere con ella.
         'ActualizacionBloc': 'solo comprueba la versión instalada',
         'BiometriaBloc': 'estado del cerrojo, no datos de la cuenta',
-        'LoginBloc': 'formulario de acceso',
         'CambiarContrasenaBloc': 'formulario',
-        'BannerBloc': 'los avisos son los mismos para todos',
-        // Estos sí llevan datos, pero se recargan solos en el `initState` de su
-        // página, así que nunca se pintan con lo del usuario anterior.
-        'CarritoBloc': 'se recarga en el initState de CarritoPage',
-        'NotificacionBloc': 'se recarga en el initState de NotificacionesPage',
       };
 
       final nombres = RegExp(r'BlocProvider<(\w+)>')

@@ -7,6 +7,7 @@ import 'package:arjipagos/src/domain/useCases/banners/BannerUseCases.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart' as utils;
 import 'package:arjipagos/src/presentation/pages/banners/bloc/BannerEvent.dart';
 import 'package:arjipagos/src/presentation/pages/banners/bloc/BannerState.dart';
+import 'package:arjipagos/src/presentation/utils/GeneracionDeSesion.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -31,7 +32,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// que refrescar. Ese hueco lo cubre la tirilla recargando al volver del
 /// segundo plano, que además salva el caso de que iOS descarte el push
 /// silencioso por bajo consumo.
-class BannerBloc extends Bloc<BannerEvent, BannerState> {
+class BannerBloc extends Bloc<BannerEvent, BannerState>
+    with GeneracionDeSesion {
   final BannerUseCases bannerUseCases;
 
   StreamSubscription<RemoteMessage>? _fcmPrimerPlanoSub;
@@ -56,6 +58,7 @@ class BannerBloc extends Bloc<BannerEvent, BannerState> {
     on<BannerRefrescarEvent>(_onRefrescar);
     on<BannerAbrirDetalleEvent>(_onAbrirDetalle);
     on<BannerDetalleAtendidoEvent>(_onDetalleAtendido);
+    on<BannerLimpiarSesionEvent>(_onLimpiarSesion);
 
     // App abierta: FCM entrega el mensaje directamente.
     _fcmPrimerPlanoSub =
@@ -142,16 +145,23 @@ class BannerBloc extends Bloc<BannerEvent, BannerState> {
   }
 
   /// Consulta los banners y emite el estado correspondiente.
+  ///
+  /// Lo que llegue después de un cierre de sesión se descarta: ver
+  /// [GeneracionDeSesion].
   Future<void> _pedirBanners(
     Emitter<BannerState> emit, {
     required bool mostrarEsqueleto,
   }) async {
+    final int generacion = generacionDeSesion;
     try {
       if (mostrarEsqueleto) {
         emit(state.copyWith(isLoading: true, errorMessage: null));
       }
 
       final result = await bannerUseCases.getBanners.run();
+      if (esDeOtraSesion(generacion)) {
+        return;
+      }
 
       if (result is utils.Success<BannersResponse>) {
         emit(state.copyWith(
@@ -168,6 +178,9 @@ class BannerBloc extends Bloc<BannerEvent, BannerState> {
         ));
       }
     } catch (e) {
+      if (esDeOtraSesion(generacion)) {
+        return;
+      }
       // El detalle técnico va al log; al usuario solo un mensaje legible.
       AppLogger.error('Error inesperado cargando banners: $e', tag: 'Banners');
       emit(state.copyWith(
@@ -175,6 +188,17 @@ class BannerBloc extends Bloc<BannerEvent, BannerState> {
         errorMessage: mensajeErrorRed(e),
       ));
     }
+  }
+
+  /// Devuelve el BLoC a su estado inicial al cerrar sesión: sin tirilla y sin
+  /// ninguna nota pendiente de abrir que viniera de un push del usuario que se
+  /// fue. La tirilla vuelve a pedirse sola al montarse en el menú.
+  void _onLimpiarSesion(
+    BannerLimpiarSesionEvent event,
+    Emitter<BannerState> emit,
+  ) {
+    invalidarGeneracion();
+    emit(BannerState.initial());
   }
 
   @override

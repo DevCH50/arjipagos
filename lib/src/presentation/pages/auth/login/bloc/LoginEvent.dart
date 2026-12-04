@@ -15,6 +15,12 @@ class LoginFormReset extends LoginEvent {
   const LoginFormReset();
 }
 
+/// El bloqueo detectado al pulsar "Entrar" ya se mostró: se limpia del estado
+/// para que el siguiente intento vuelva a consultar desde cero.
+class LoginBloqueoAtendido extends LoginEvent {
+  const LoginBloqueoAtendido();
+}
+
 class EmailChanged extends LoginEvent {
   final BlocForItem email;
   const EmailChanged({required this.email});
@@ -61,4 +67,10 @@ class RecuperarContrasenaSubmitted extends LoginEvent {
 /// Limpia el estado de la recuperación de contraseña.
 class RecuperarContrasenaReset extends LoginEvent {
   const RecuperarContrasenaReset();
+}
+
+/// Cierre de sesión: olvida el usuario y la contraseña tecleados y la última
+/// respuesta del login. Lo manda `cerrarSesionCompleta`.
+class LoginLimpiarSesion extends LoginEvent {
+  const LoginLimpiarSesion();
 }

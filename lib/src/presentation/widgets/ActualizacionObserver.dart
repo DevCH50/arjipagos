@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:arjipagos/src/core/utils/app_logger.dart';
 import 'package:arjipagos/src/domain/models/version/EstadoActualizacion.dart';
 import 'package:arjipagos/src/presentation/pages/actualizacion/bloc/ActualizacionBloc.dart';
 import 'package:arjipagos/src/presentation/pages/actualizacion/bloc/ActualizacionEvent.dart';
 import 'package:arjipagos/src/presentation/pages/actualizacion/bloc/ActualizacionState.dart';
 import 'package:arjipagos/src/presentation/utils/AppNavigatorKey.dart';
+import 'package:arjipagos/src/presentation/utils/RutaActualObserver.dart';
 import 'package:arjipagos/src/presentation/widgets/ActualizacionRequeridaDialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -16,9 +19,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// 1. **Tras el primer frame**, cubriendo el arranque en frío. Se hace aquí y
 ///    no en el splash a propósito: así el bloqueo aplica haya o no sesión, sin
 ///    tocar la lógica de navegación existente.
-/// 2. **Al volver del segundo plano**, que es lo que atrapa las sesiones que
-///    quedan abiertas días sin cerrar la app. Esa revisión respeta el intervalo
-///    mínimo del BLoC para no consultar en cada cambio de aplicación.
+/// 2. **Al volver del segundo plano**, que es lo que atrapa el mantenimiento
+///    activado con la app abierta. Esa revisión respeta el intervalo mínimo
+///    del BLoC (30 s) para no consultar en cada cambio de aplicación.
+///
+/// El diálogo **nunca sale encima del pago**: si `pago_webview` está en la
+/// pila, espera a que se cierre. Bloquear ahí dejaría a medias un cobro que la
+/// pasarela sí podría completar (el tutor sale a copiar el código del banco y
+/// vuelve).
 class ActualizacionObserver extends StatefulWidget {
   final Widget child;
 
@@ -45,6 +53,9 @@ class _ActualizacionObserverState extends State<ActualizacionObserver>
   /// navegación termine, la reapertura se queda.
   static const Duration _esperaTrasNavegacion = Duration(milliseconds: 300);
 
+  /// Se completa al desmontarse, para soltar la espera del fin del pago.
+  final Completer<void> _desmontado = Completer<void>();
+
   @override
   void initState() {
     super.initState();
@@ -66,6 +77,7 @@ class _ActualizacionObserverState extends State<ActualizacionObserver>
   void dispose() {
     // Sin esto queda un observador de ciclo de vida apuntando a un State muerto.
     WidgetsBinding.instance.removeObserver(this);
+    _desmontado.complete();
     super.dispose();
   }
 
@@ -108,6 +120,8 @@ class _ActualizacionObserverState extends State<ActualizacionObserver>
     bloc.add(const ActualizacionDialogoMostradoEvent());
 
     for (int intento = 0; intento <= _maxReaperturas; intento++) {
+      await _esperarFinDelPago();
+
       final contextoNavegador = appNavigatorKey.currentContext;
 
       // Se comprueba el contexto del navegador además del propio State: tras
@@ -152,6 +166,18 @@ class _ActualizacionObserverState extends State<ActualizacionObserver>
     // Agotados los reintentos, no se deja el BLoC creyendo que sigue abierto.
     if (!bloc.isClosed) {
       bloc.add(const ActualizacionDialogoCerradoEvent());
+    }
+  }
+
+  /// Espera a que no haya pago en curso y, si hubo que esperar, a que termine
+  /// la navegación que lo cerró (el `pop` del WebView o el salto a la lista
+  /// del emisor): una ruta empujada en ese momento se llevaría el diálogo.
+  Future<void> _esperarFinDelPago() async {
+    final bool esperado = await rutaActualObserver.esperarFinDelPago(
+      cancelado: _desmontado.future,
+    );
+    if (esperado && mounted) {
+      await Future<void>.delayed(_esperaTrasNavegacion);
     }
   }
 }

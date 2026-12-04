@@ -45,6 +45,10 @@ class _NotificacionBadgeButtonState extends State<NotificacionBadgeButton>
     _pulseAnim = Tween<double>(begin: 0.55, end: 1.35).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
+    // El contador de no leídas se pide aquí: la campana vive en el menú
+    // principal, que se monta una vez por cada entrada (login o arranque con
+    // sesión). Así cada usuario ve el suyo. Ver `blocProvider.dart`.
+    context.read<NotificacionBloc>().add(const ActualizarContadorEvent());
   }
 
   @override

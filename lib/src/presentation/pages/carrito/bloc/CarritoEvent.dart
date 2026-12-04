@@ -69,3 +69,11 @@ class CarritoCancelarPagoEvent extends CarritoEvent {
 class CarritoLimpiarErrorEvent extends CarritoEvent {
   const CarritoLimpiarErrorEvent();
 }
+
+/// Cierre de sesión: vacía el carrito en memoria (alumnos, selección, cobro).
+///
+/// Lo manda `cerrarSesionCompleta` a los carritos de todos los emisores. La
+/// selección guardada ya se va con el `sharedPref.clear()` del logout.
+class CarritoLimpiarSesionEvent extends CarritoEvent {
+  const CarritoLimpiarSesionEvent();
+}

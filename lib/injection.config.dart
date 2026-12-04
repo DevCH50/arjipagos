@@ -16,6 +16,8 @@ import 'package:arjipagos/src/data/dataSource/local/BiometriaStorage.dart'
     as _i241;
 import 'package:arjipagos/src/data/dataSource/local/DispositivoStorage.dart'
     as _i12;
+import 'package:arjipagos/src/data/dataSource/local/LimpiezaLocalDeSesion.dart'
+    as _i395;
 import 'package:arjipagos/src/data/dataSource/local/ResenaNativa.dart' as _i667;
 import 'package:arjipagos/src/data/dataSource/local/ResenaStorage.dart'
     as _i518;
@@ -116,6 +118,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i965.TicketService>(() => appModule.ticketService);
     gh.factory<_i543.TicketArchivoStorage>(
       () => appModule.ticketArchivoStorage,
+    );
+    gh.factory<_i395.LimpiezaLocalDeSesion>(
+      () => appModule.limpiezaLocalDeSesion,
     );
     gh.factory<_i522.TicketRepository>(() => appModule.ticketRepository);
     gh.factory<_i60.TicketUseCases>(() => appModule.ticketUseCases);

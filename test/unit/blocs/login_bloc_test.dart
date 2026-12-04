@@ -1,7 +1,10 @@
 /// Tests unitarios para LoginBloc.
 library;
 
+import 'package:arjipagos/src/core/constants/app_durations.dart';
+import 'package:arjipagos/src/domain/models/version/EstadoActualizacion.dart';
 import 'package:arjipagos/src/domain/useCases/auth/AuthUseCases.dart';
+import 'package:arjipagos/src/domain/useCases/version/VersionUseCases.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart';
 import 'package:arjipagos/src/presentation/pages/auth/login/bloc/LoginBloc.dart';
 import 'package:arjipagos/src/presentation/pages/auth/login/bloc/LoginEvent.dart';
@@ -27,6 +30,13 @@ void main() {
   late MockLogoutUseCase mockLogoutUseCase;
   late MockRecuperarContrasenaUseCase mockRecuperarContrasenaUseCase;
   late AuthUseCases authUseCases;
+  late MockVerificarActualizacionUseCase mockVerificar;
+
+  /// Hace que la consulta de mantenimiento previa al login devuelva [r].
+  void consultaDevuelve(ResultadoActualizacion r) {
+    when(() => mockVerificar.run(timeout: any(named: 'timeout')))
+        .thenAnswer((_) async => r);
+  }
 
   setUp(() {
     mockLoginUseCase = MockLoginUseCase();
@@ -44,7 +54,14 @@ void main() {
       recuperarContrasena: mockRecuperarContrasenaUseCase,
     );
 
-    loginBloc = LoginBloc(authUseCases);
+    mockVerificar = MockVerificarActualizacionUseCase();
+    // Por defecto no hay mantenimiento: el login sigue como siempre.
+    consultaDevuelve(ResultadoActualizacion.sinCambios);
+
+    loginBloc = LoginBloc(
+      authUseCases,
+      VersionUseCases(verificarActualizacion: mockVerificar),
+    );
   });
 
   tearDown(() {
@@ -183,6 +200,82 @@ void main() {
             isA<Loading>(),
           ),
           isA<LoginState>().having((s) => s.response, 'response', isA<Error>()),
+        ],
+      );
+    });
+
+    group('Mantenimiento antes de entrar', () {
+      const conCredenciales = LoginState(
+        email: BlocForItem(value: 'usuario'),
+        password: BlocForItem(value: 'password123'),
+      );
+
+      for (final estado in [
+        EstadoActualizacion.mantenimiento,
+        EstadoActualizacion.obligatoria,
+      ]) {
+        blocTest<LoginBloc, LoginState>(
+          'con ${estado.name} NO llama al login y publica el bloqueo',
+          setUp: () => consultaDevuelve(
+            ResultadoActualizacion(estado: estado, mensaje: 'aviso'),
+          ),
+          build: () => loginBloc,
+          seed: () => conCredenciales,
+          act: (bloc) => bloc.add(const LoginSubmitted()),
+          expect: () => [
+            isA<LoginState>().having((s) => s.response, 'response', isA<Loading>()),
+            isA<LoginState>()
+                .having((s) => s.response, 'response', isNull)
+                .having((s) => s.bloqueo?.estado, 'bloqueo', estado),
+          ],
+          verify: (_) => verifyNever(() => mockLoginUseCase.run(any(), any())),
+        );
+      }
+
+      for (final resultado in [
+        ResultadoActualizacion.sinCambios,
+        const ResultadoActualizacion(estado: EstadoActualizacion.sugerida),
+      ]) {
+        blocTest<LoginBloc, LoginState>(
+          'con ${resultado.estado.name} entra normal',
+          setUp: () {
+            consultaDevuelve(resultado);
+            when(() => mockLoginUseCase.run(any(), any()))
+                .thenAnswer((_) async => Success(TestAuthResponse.valid));
+          },
+          build: () => loginBloc,
+          seed: () => conCredenciales,
+          act: (bloc) => bloc.add(const LoginSubmitted()),
+          verify: (bloc) {
+            verify(() => mockLoginUseCase.run('usuario', 'password123')).called(1);
+            expect(bloc.state.bloqueo, isNull);
+          },
+        );
+      }
+
+      blocTest<LoginBloc, LoginState>(
+        'la consulta espera como mucho el tiempo corto del login',
+        setUp: () => when(() => mockLoginUseCase.run(any(), any()))
+            .thenAnswer((_) async => Success(TestAuthResponse.valid)),
+        build: () => loginBloc,
+        seed: () => conCredenciales,
+        act: (bloc) => bloc.add(const LoginSubmitted()),
+        verify: (_) => verify(
+          () => mockVerificar.run(timeout: AppDurations.timeoutVersionLogin),
+        ).called(1),
+      );
+
+      blocTest<LoginBloc, LoginState>(
+        'LoginBloqueoAtendido limpia el bloqueo',
+        build: () => loginBloc,
+        seed: () => const LoginState(
+          bloqueo: ResultadoActualizacion(
+            estado: EstadoActualizacion.mantenimiento,
+          ),
+        ),
+        act: (bloc) => bloc.add(const LoginBloqueoAtendido()),
+        expect: () => [
+          isA<LoginState>().having((s) => s.bloqueo, 'bloqueo', isNull),
         ],
       );
     });

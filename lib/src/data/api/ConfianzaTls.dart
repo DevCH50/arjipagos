@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:arjipagos/src/core/utils/app_logger.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
-/// Añade la raíz **ISRG Root X1** a las autoridades de confianza de la app.
+/// Añade las raíces **ISRG Root X1** y **Sectigo Public Server Authentication
+/// Root R46** a las autoridades de confianza de la app.
 ///
 /// ## Por qué existe esto
 ///
@@ -23,6 +24,13 @@ import 'package:flutter/services.dart' show rootBundle;
 ///
 /// Empaquetar la raíz cierra ese hueco y, de paso, deja a la app inmune a que
 /// el almacén del sistema esté incompleto o corrupto.
+///
+/// **El 2026-11-25 el servidor cambió a ZeroSSL**, cuya cadena termina en
+/// *Sectigo Public Server Authentication Root R46*. Es una raíz de 2021: ningún
+/// Android 7 la trae, y con solo ISRG Root X1 esos teléfonos volvían a quedarse
+/// fuera. Lo descubrió `test/unit/confianza_tls_test.dart`, que valida la
+/// cadena real del servidor con lo empaquetado. Se conservan las dos raíces: si
+/// el servidor vuelve a Let's Encrypt, la app no necesita versión nueva.
 ///
 /// ## Esto NO es certificate pinning
 ///
@@ -48,49 +56,69 @@ import 'package:flutter/services.dart' show rootBundle;
 class ConfianzaTls {
   const ConfianzaTls._();
 
-  /// Ruta del certificado dentro del bundle.
+  /// Raíz de Let's Encrypt.
+  static const String rutaIsrgRootX1 = 'assets/certs/isrg_root_x1.pem';
+
+  /// Raíz de Sectigo con la que cierra la cadena de ZeroSSL.
+  static const String rutaSectigoR46 =
+      'assets/certs/sectigo_public_server_root_r46.pem';
+
+  /// Rutas de las raíces dentro del bundle.
   ///
-  /// Debe estar declarado en `pubspec.yaml` **y** en
+  /// Cada una debe estar declarada en `pubspec.yaml` **y** en
   /// `test/unit/assets_declarados_test.dart`; los assets se dan de alta archivo
   /// por archivo y olvidarlo compila pero revienta en tiempo de ejecución.
-  static const String rutaCertificado = 'assets/certs/isrg_root_x1.pem';
+  static const List<String> rutasCertificados = [
+    rutaIsrgRootX1,
+    rutaSectigoR46,
+  ];
 
-  /// Instala el `HttpOverrides` global con la raíz añadida.
+  /// Instala el `HttpOverrides` global con las raíces añadidas.
   ///
   /// Debe llamarse en `main()` **antes** de cualquier trabajo de red, incluida
   /// la inicialización de Firebase.
   ///
-  /// Nunca lanza: si el certificado no se pudiera cargar, se registra el fallo
-  /// y la app sigue con el almacén del sistema, que es exactamente el
-  /// comportamiento que tenía antes de existir esta clase. Un problema con un
-  /// certificado de refuerzo no puede ser motivo de que la app no arranque.
+  /// Nunca lanza: si un certificado no se pudiera cargar, se registra el fallo
+  /// y la app sigue con el almacén del sistema y las raíces que sí cargaron.
+  /// Un problema con un certificado de refuerzo no puede ser motivo de que la
+  /// app no arranque.
   static Future<void> instalar() async {
     try {
-      final datos = await rootBundle.load(rutaCertificado);
       final contexto = SecurityContext(withTrustedRoots: true);
-
-      try {
-        contexto.setTrustedCertificatesBytes(datos.buffer.asUint8List());
-      } on TlsException catch (e) {
-        // Si el sistema YA trae ISRG Root X1 —lo normal en Android 7.1.1+ y en
-        // cualquier iOS soportado—, algunas plataformas rechazan volver a
-        // añadirla con «CERT_ALREADY_IN_HASH_TABLE». No es un error: significa
-        // que la confianza que se quería garantizar ya estaba. Se continúa con
-        // el contexto tal cual, que sigue teniendo las raíces del sistema.
-        AppLogger.info(
-          'ISRG Root X1 ya estaba en el almacén del sistema: ${e.osError?.message ?? e.message}',
-          tag: 'TLS',
-        );
+      for (final String ruta in rutasCertificados) {
+        await _anadir(contexto, ruta);
       }
-
       HttpOverrides.global = _OverridesConRaizPropia(contexto);
-      AppLogger.info('Confianza TLS reforzada con ISRG Root X1', tag: 'TLS');
+      AppLogger.info(
+        'Confianza TLS reforzada con las raíces empaquetadas',
+        tag: 'TLS',
+      );
     } catch (e) {
       AppLogger.error(
         'No se pudo reforzar la confianza TLS; se usará solo el almacén del sistema: $e',
         tag: 'TLS',
       );
     }
+  }
+}
+
+/// Añade al [contexto] la raíz de [ruta]. Cada raíz por separado: que una
+/// falle no impide añadir la otra.
+Future<void> _anadir(SecurityContext contexto, String ruta) async {
+  try {
+    final datos = await rootBundle.load(ruta);
+    contexto.setTrustedCertificatesBytes(datos.buffer.asUint8List());
+  } on TlsException catch (e) {
+    // Si el sistema YA trae esa raíz —lo normal en los teléfonos recientes y
+    // en iOS—, algunas plataformas rechazan volver a añadirla con
+    // «CERT_ALREADY_IN_HASH_TABLE». No es un error: la confianza que se quería
+    // garantizar ya estaba, y el contexto conserva las raíces del sistema.
+    AppLogger.info(
+      'La raíz $ruta ya estaba en el almacén del sistema: ${e.osError?.message ?? e.message}',
+      tag: 'TLS',
+    );
+  } catch (e) {
+    AppLogger.error('No se pudo cargar la raíz $ruta: $e', tag: 'TLS');
   }
 }
 
