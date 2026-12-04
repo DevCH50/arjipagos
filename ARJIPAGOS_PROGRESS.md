@@ -53,6 +53,18 @@ quede nada del anterior. Releer al entrar ya funcionaba; lo que fallaba era lo q
   `local_auth_android` 2.3.1, `bloc_test` 10.0.1…). Los saltos mayores siguen bloqueados, por lo
   que dice CLAUDE.md. **La Mac tiene que pasar a 3.50.1.** Liquid Glass: sigue sin haberlo.
 - Suite: **1259 en verde, sin ningún fallo**.
+- **Commit `c5b14bd`, subido a `main`.** APK (64.8 MB) y AAB (64.4 MB) de release generados en la
+  Linux; `verificar_edge_to_edge_dex.sh` pasa en los dos y las dos raíces van dentro del APK. El
+  aviso de «Built-in Kotlin» ya no menciona `pdfx` (2.11.1 migró): quedan `firebase_core` e
+  `in_app_review`.
+- **Release contra producción en el Galaxy y el Oppo:** login, menú con la campana, Pagos
+  Pendientes, Otros pagos, Pagos Realizados y Facturas cargan; tras cerrar sesión, el login vacío
+  muestra «Campos incompletos». Los dos quedan con el release y la sesión de CATutorP533.
+- **Sin probar en Android 7:** el emulador necesita KVM y la VM de Homestead lo ocupa. Para
+  probarlo hay que suspender la VM (`vagrant suspend`) y reanudarla después.
+- **Falta:** subir el AAB a Play; en la Mac, `flutter upgrade` a 3.50.1, limpieza obligatoria y
+  Archive. Del backend: punto 5 del encargo (cadena TLS con firma cruzada) y punto 1 (rutas que
+  exponen otros usuarios).
 
 ### 2026-12-03 — Modo mantenimiento también después del arranque (Linux)
 
