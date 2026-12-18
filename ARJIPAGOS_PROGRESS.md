@@ -31,8 +31,13 @@ Las dos tiendas están en la 1.0.36 (comprobado ese día) → **1.0.37+46**, SIN
 - **Probado en el Oppo** (release, desinstalando antes la 1.0.36 de Play con permiso de Carlos; sesión
   de CATutorP533): login, menú, las cuatro pantallas, notificaciones, ticket PDF, selección y carrito,
   diálogo de huella en español (cancelado), minimizar y volver (`sz=1`) y arranque en frío con sesión.
-  Registro sin errores. **Sin probar:** el cobro, la factura ZIP, un push, el desbloqueo con huella
-  real, el tema oscuro y el Galaxy.
+  Registro sin errores.
+- **Y en el Galaxy** (Android 17, misma pasada y mismo usuario, desinstalando antes la de Play): todo
+  bien. El diálogo biométrico de One UI no lleva «Cancelar»; se cierra con atrás y el bloqueo sigue
+  apagado. En el registro solo sale el «bad base-64» de `flutter_secure_storage`, ya conocido e
+  inofensivo: la sesión se conserva.
+- **Sin probar en ninguno:** el cobro, la factura ZIP, un push, el desbloqueo con huella real y el tema
+  oscuro.
 - **Falta en la Mac:** `flutter upgrade` a 3.50.3, limpieza, `pod install`, Face ID en el iPhone (cambió
   `local_auth_darwin`) y Archive. iOS no se ha compilado con estos cambios.
 
