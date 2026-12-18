@@ -375,7 +375,9 @@ Flutter 3.50.0 todavía compila en Intel**: en su `flutter_tools` sigue siendo s
 `doctor.dart`, sin ningún bloqueo. **2026-12-04: la Linux pasó a 3.50.1** (solo arreglos; ninguno
 toca Intel ni iOS, revisado con `git log 3.50.0..3.50.1`). **La Mac subió a 3.50.1 el mismo día**
 (`flutter upgrade`): en `flutter_tools` sigue siendo solo el aviso, sin bloqueo, y `flutter pub get`
-deja el `pubspec.lock` intacto. Tienen que ir siempre a la par: el `pubspec.lock` resuelto
+deja el `pubspec.lock` intacto. **2026-12-18: la Linux pasó a 3.50.3** (solo arreglos; para iOS, uno
+de accesibilidad en iOS 27 y otro al destruir el motor; en Intel sigue siendo solo el aviso). **A la
+Mac le falta subir a 3.50.3** antes de compilar la 1.0.37. Tienen que ir siempre a la par: el `pubspec.lock` resuelto
 con una versión fija paquetes (`test_api` 0.7.14 con la 3.50) que el `flutter_test` de otra no acepta,
 y un `flutter pub get` en la máquina atrasada lo reescribiría.
 
@@ -470,7 +472,7 @@ la interfaz de Flutter la pinta la app y no cambia.
 verdad.** Encargo de Carlos del 2026-09-17; no hace falta que lo vuelva a pedir. Hoy el SDK no
 tiene ninguna clase de ese estilo y `cupertino_ui` sigue reproduciendo el iOS anterior.
 
-**Revisado el 2026-09-24 con Flutter 3.47.4, el 2026-09-28 con 3.47.5 y el 2026-10-06 y 2026-10-07 con 3.47.6 y el 2026-10-08 con 3.47.7 y el 2026-10-26 con 3.47.8 y el 2026-11-18 con 3.50.0 y el 2026-12-04 con 3.50.1: sigue sin haberlo, y hay fecha.** Comprobado contra el
+**Revisado el 2026-09-24 con Flutter 3.47.4, el 2026-09-28 con 3.47.5 y el 2026-10-06 y 2026-10-07 con 3.47.6 y el 2026-10-08 con 3.47.7 y el 2026-10-26 con 3.47.8 y el 2026-11-18 con 3.50.0 y el 2026-12-04 con 3.50.1 y el 2026-12-18 con 3.50.3: sigue sin haberlo, y hay fecha.** Comprobado contra el
 SDK instalado, no contra un artículo:
 `grep -rliE "liquidglass|liquid_glass" $FLUTTER/packages/flutter/lib/` **no devuelve nada**, y en
 `$FLUTTER/packages/` no hay ningún `cupertino` suelto. El equipo de Flutter declaró en el issue
@@ -490,6 +492,8 @@ solo arreglos (`CupertinoMagnifier`, `CupertinoPicker`); su changelog no mencion
 **2026-11-18:** Flutter 3.50.0 y `cupertino_ui` 1.1.7, solo arreglos (`CupertinoSlider`,
 `CupertinoSheetRoute`, `CupertinoActionSheet`); ni el SDK ni el changelog mencionan Liquid Glass.
 **2026-12-04:** Flutter 3.50.1 y `cupertino_ui` sigue en 1.1.7, sin novedades.
+**2026-12-18:** Flutter 3.50.3 y `cupertino_ui` 1.1.8, solo arreglos
+(`CupertinoNavigationBarBackButton`, `CupertinoTextSelectionToolbar`); nada de Liquid Glass.
 
 Lo que hay en pub.dev —`cupertino_liquid_glass`, `liquid_glass_widgets`, `cupertino_native`— es o
 bien una imitación con `BackdropFilter`/shaders, o bien *platform views* nativas. Lo primero es la
@@ -1445,6 +1449,8 @@ tienen que migrar sus autores; **en cada actualización de Flutter o de esos tre
 ya salió la versión migrada**, antes de que Flutter lo convierta en error. **2026-10-26, Flutter
 3.47.8:** el aviso sigue con los tres; `firebase_core` 5.x no menciona Built-in Kotlin y es un salto
 mayor (Firebase BoM 35 / iOS SDK 13), así que no cuenta como «la versión migrada».
+**2026-12-18, Flutter 3.50.3:** el aviso ya solo nombra a `firebase_core` e `in_app_review`; `pdfx`
+2.11.1 ya no sale.
 
 ## Reglas del código
 

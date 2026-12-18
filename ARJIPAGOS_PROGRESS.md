@@ -14,6 +14,25 @@ el 2026-09-28. **Llaves de producción puestas** (confirmado por Carlos el 2026-
 el `.env` del backend). Ese día los conceptos del EF2 ya llegaban a un tutor normal en el Oppo. Falta
 ver el primer cobro real de producción por OpenPay desde la app.
 
+### 2026-12-18 — 1.0.37+46: Flutter 3.50.3 y paquetes al día (Linux)
+
+Las dos tiendas están en la 1.0.36 (comprobado ese día) → **1.0.37+46**, SIN publicar.
+
+- **Flutter 3.50.3** (solo arreglos) y paquetes dentro de sus rangos: `http` 1.7.0, `flutter_bloc`
+  9.1.4, `local_auth` 3.0.4 (Android 2.4.0, iOS 2.2.0), `markdown` 7.4.0, `path_provider` 2.1.7,
+  `injectable_generator` 3.1.4 y transitivas. Los saltos mayores bloqueados en CLAUDE.md no se tocaron;
+  tampoco Firebase 5/17 ni `flutter_widget_from_html_core` 0.18.
+- `AutenticadorBiometrico`: fuera el `cancelButton` de `IOSAuthMessages`. El plugin lo retira y el
+  código nativo de iOS no lo usaba. En Android los textos en español siguen igual.
+- **1287 tests en verde**, análisis sin errores ni warnings (141 `info`, los de `material.dart`),
+  `build_runner` sin cambios.
+- APK (64.8 MB) y AAB (64.5 MB) generados en la Linux; firma, versión, dex de edge-to-edge y firma de
+  `EdgeToEdge.enable` comprobados en el binario.
+- **Sin probar en dispositivo:** el Oppo lleva la 1.0.36 de Play y cambiar a nuestro build obliga a
+  desinstalar; pendiente de que Carlos lo decida.
+- **Falta en la Mac:** `flutter upgrade` a 3.50.3, limpieza, `pod install`, Face ID en el iPhone (cambió
+  `local_auth_darwin`) y Archive. iOS no se ha compilado con estos cambios.
+
 ### 2026-12-04 (tarde) — La sesión la manda el servidor: 401 general y perfil desde `/me` (Linux)
 
 El backend resolvió ese mismo día el encargo `ENCARGO_PERFIL_Y_SESION_DESDE_SERVIDOR.md` (commit de

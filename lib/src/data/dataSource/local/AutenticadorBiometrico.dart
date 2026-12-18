@@ -239,15 +239,15 @@ class AutenticadorBiometrico {
   /// `IOSAuthMessages.localizedFallbackTitle` se deja sin poner adrede: iOS
   /// pone ahí su propio texto ya traducido para el botón del código de acceso,
   /// y pasarle una cadena vacía **oculta el botón**.
+  /// Tampoco se le pasa `cancelButton`: iOS no lo usa (el «Cancelar» lo pone el
+  /// sistema, ya traducido) y el plugin lo retira desde local_auth_darwin 2.1.0.
   static const List<AuthMessages> _mensajes = <AuthMessages>[
     AndroidAuthMessages(
       signInTitle: AppStrings.biometriaTituloNativo,
       signInHint: AppStrings.biometriaMotivoDesbloqueo,
       cancelButton: AppStrings.biometriaCancelar,
     ),
-    IOSAuthMessages(
-      cancelButton: AppStrings.biometriaCancelar,
-    ),
+    IOSAuthMessages(),
   ];
 
   /// Nombre correcto del método en este aparato, para hablarle al usuario.
