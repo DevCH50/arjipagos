@@ -28,8 +28,11 @@ Las dos tiendas están en la 1.0.36 (comprobado ese día) → **1.0.37+46**, SIN
   `build_runner` sin cambios.
 - APK (64.8 MB) y AAB (64.5 MB) generados en la Linux; firma, versión, dex de edge-to-edge y firma de
   `EdgeToEdge.enable` comprobados en el binario.
-- **Sin probar en dispositivo:** el Oppo lleva la 1.0.36 de Play y cambiar a nuestro build obliga a
-  desinstalar; pendiente de que Carlos lo decida.
+- **Probado en el Oppo** (release, desinstalando antes la 1.0.36 de Play con permiso de Carlos; sesión
+  de CATutorP533): login, menú, las cuatro pantallas, notificaciones, ticket PDF, selección y carrito,
+  diálogo de huella en español (cancelado), minimizar y volver (`sz=1`) y arranque en frío con sesión.
+  Registro sin errores. **Sin probar:** el cobro, la factura ZIP, un push, el desbloqueo con huella
+  real, el tema oscuro y el Galaxy.
 - **Falta en la Mac:** `flutter upgrade` a 3.50.3, limpieza, `pod install`, Face ID en el iPhone (cambió
   `local_auth_darwin`) y Archive. iOS no se ha compilado con estos cambios.
 
