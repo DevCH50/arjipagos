@@ -101,6 +101,16 @@ class EstadoDeCuenta {
   bool aceptaPagosDiversos;
   bool estaDisponibleEnInternet;
 
+  /// `false` si el cargo es «Solo caja»: se enseña, pero se paga en la escuela.
+  ///
+  /// Lo calcula el servidor (encargo del 2026-12-19) para el cargo que detuvo el
+  /// cajero **y todos los posteriores de su serie**; la app no deduce nada.
+  /// Sigue siendo un adeudo: lo que no puede es seleccionarse ni cobrarse aquí.
+  ///
+  /// Vale `true` si no llega, que es como se comporta un servidor anterior y el
+  /// endpoint de pagos realizados.
+  bool pagable;
+
   /// Fecha y hora en que se liquidó el pago (`dd-MM-yyyy HH:mm:ss`).
   ///
   /// Solo llega en la respuesta de pagos realizados
@@ -129,6 +139,7 @@ class EstadoDeCuenta {
     // uno que no los mande el ámbito de selección se colapsa al de antes.
     this.pagoId = 0,
     this.deudaAnterior = false,
+    this.pagable = true,
     // Opcionales: solo existen en la respuesta de pagos realizados, así que
     // el flujo de pagos pendientes construye el modelo sin ellos.
     this.fechaDePago = '',
@@ -190,6 +201,7 @@ class EstadoDeCuenta {
     numPago: json['num_pago'] ?? 0,
     aceptaPagosDiversos: json['acepta_pagos_diversos'] ?? true,
     estaDisponibleEnInternet: json['esta_disponible_en_internet'] ?? true,
+    pagable: json['pagable'] != false,
     fechaDePago: json['fecha_de_pago']?.toString() ?? '',
     ticketFolio: json['ticket_folio']?.toString() ?? '',
     ticketUrl: json['ticket_url']?.toString() ?? '',
@@ -211,6 +223,9 @@ class EstadoDeCuenta {
     'num_pago': numPago,
     'acepta_pagos_diversos': aceptaPagosDiversos,
     'esta_disponible_en_internet': estaDisponibleEnInternet,
+    // Solo cuando es `false`: el endpoint de pagos realizados no lo manda, y
+    // ausente ya significa `true`.
+    if (!pagable) 'pagable': pagable,
     // Campos exclusivos de los pagos realizados. El endpoint de pagos
     // pendientes no los envía, así que solo se serializan cuando traen
     // valor: de lo contrario `fromJson`/`toJson` dejarían de ser inversas

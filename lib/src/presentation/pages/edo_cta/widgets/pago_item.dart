@@ -5,6 +5,7 @@ import 'package:arjipagos/src/domain/utils/AmbitoDeSeleccion.dart';
 import 'package:arjipagos/src/presentation/pages/edo_cta/bloc/EdoCtaListBloc.dart';
 import 'package:arjipagos/src/presentation/pages/edo_cta/bloc/EdoCtaListEvent.dart';
 import 'package:arjipagos/src/presentation/pages/edo_cta/bloc/EdoCtaListState.dart';
+import 'package:arjipagos/src/presentation/pages/edo_cta/widgets/aviso_pago_en_escuela.dart';
 import 'package:arjipagos/src/presentation/pages/edo_cta/widgets/estado_pago_chip.dart';
 import 'package:arjipagos/src/presentation/widgets/ConceptoPago.dart';
 import 'package:arjipagos/src/presentation/widgets/FilaAdaptable.dart';
@@ -22,6 +23,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// El pago **bloqueado por orden** muestra un candado en lugar de una casilla
 /// apagada: una casilla que no responde parece un fallo, un candado explica que
 /// falta liberar los pagos anteriores.
+///
+/// El cargo **«Solo caja»** (`pagable == false`) lleva el mismo candado, pero con
+/// su motivo escrito debajo: ese no se libera pagando nada, se paga en la
+/// escuela.
 ///
 /// Los colores salen del `ColorScheme`, así que claro y oscuro se resuelven
 /// solos: `secondaryContainer` para el tinte de selección, `errorContainer`
@@ -49,11 +54,9 @@ class PagoItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<EdoCtaListBloc, EdoCtaListState>(
       builder: (context, state) {
-        final seleccionado = state.isPagoSeleccionado(
-          pago.cicloId,
-          alumno.alumnoId,
-          pago.id,
-        );
+        final seleccionado =
+            pago.pagable &&
+            state.isPagoSeleccionado(pago.cicloId, alumno.alumnoId, pago.id);
         final puedeSeleccionar = _calcularPuedeSeleccionar(state);
         final bloqueado = !puedeSeleccionar && !seleccionado;
 
@@ -119,20 +122,46 @@ class PagoItem extends StatelessWidget {
             child: Center(child: _buildMarca(context, seleccionado, bloqueado)),
           ),
           const SizedBox(width: 4),
-          Expanded(
-            child: Opacity(
-              // El pago bloqueado se atenúa entero: se ve que está ahí y que
-              // todavía no toca.
-              opacity: bloqueado ? 0.55 : 1,
-              child: _buildDatos(context, seleccionado),
-            ),
-          ),
+          Expanded(child: _buildColumna(context, seleccionado, bloqueado)),
         ],
       ),
     );
   }
 
-  /// Candado si el pago está bloqueado por orden; casilla en cualquier otro caso.
+  /// Datos del pago y, si es «Solo caja», el motivo debajo.
+  ///
+  /// El motivo queda fuera del atenuado: es justo lo que hay que poder leer.
+  Widget _buildColumna(
+    BuildContext context,
+    bool seleccionado,
+    bool bloqueado,
+  ) {
+    final datos = Opacity(
+      // El pago bloqueado se atenúa entero: se ve que está ahí y que todavía
+      // no toca.
+      opacity: bloqueado ? 0.55 : 1,
+      child: _buildDatos(context, seleccionado),
+    );
+    if (pago.pagable) {
+      return datos;
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        datos,
+        const SizedBox(height: 6),
+        AvisoPagoEnEscuela(sobreVencido: pago.estadoPago == EstadoPago.vencido),
+      ],
+    );
+  }
+
+  /// Por qué no se puede marcar este pago; lo dice el diálogo al tocarlo.
+  String get _motivoBloqueo => pago.pagable
+      ? AppStrings.edoCtaInfoDialogMsg
+      : AppStrings.edoCtaPagoEnEscuela;
+
+  /// Candado si el pago está bloqueado; casilla en cualquier otro caso.
   Widget _buildMarca(BuildContext context, bool seleccionado, bool bloqueado) {
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -141,7 +170,9 @@ class PagoItem extends StatelessWidget {
         Icons.lock_outline,
         size: 20,
         color: colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
-        semanticLabel: AppStrings.edoCtaInfoDialogMsg,
+        // En «Solo caja» el motivo ya está escrito en el renglón: ponerlo
+        // también aquí haría que el lector de pantalla lo leyera dos veces.
+        semanticLabel: pago.pagable ? AppStrings.edoCtaInfoDialogMsg : null,
       );
     }
 
@@ -283,8 +314,13 @@ class PagoItem extends StatelessWidget {
   /// que hace `EdoCtaListBloc`: si aquí fuera otro, el candado y el toque
   /// dirían cosas distintas.
   bool _calcularPuedeSeleccionar(EdoCtaListState state) {
+    if (!pago.pagable) {
+      return false;
+    }
     if (pago.aceptaPagosDiversos) {
-      final idsDisponibles = pagosDisponibles.idsDelMismoAmbitoQue(pago);
+      final idsDisponibles = pagosDisponibles
+          .where((p) => p.pagable)
+          .idsDelMismoAmbitoQue(pago);
       // Si el emisor no exige orden, no hay nada que bloquear.
       if (!ConfiguracionAdquira.para(
         state.emisorFiscalActivo,
@@ -317,7 +353,7 @@ class PagoItem extends StatelessWidget {
     );
   }
 
-  /// Muestra diálogo informativo sobre orden de selección.
+  /// Muestra por qué no se puede marcar el pago.
   void _mostrarDialogoInfo(BuildContext context) {
     showDialog(
       context: context,
@@ -328,7 +364,7 @@ class PagoItem extends StatelessWidget {
           size: 48,
         ),
         title: const Text(AppStrings.info),
-        content: const Text(AppStrings.edoCtaInfoDialogMsg),
+        content: Text(_motivoBloqueo),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),

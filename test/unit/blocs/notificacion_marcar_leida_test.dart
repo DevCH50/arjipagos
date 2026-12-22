@@ -159,4 +159,24 @@ void main() {
       await bloc.close();
     });
   });
+
+  test('un push con la app abierta conserva el HTML: el detalle enseña la '
+      'imagen sin recargar', () async {
+    final canal = StreamController<RemoteMessage>();
+    final bloc = buildBloc(foreground: canal.stream);
+    addTearDown(() async {
+      await canal.close();
+      await bloc.close();
+    });
+    const mensaje = '<p><img src="https://x.mx/a.jpg"></p><p>Hola</p>';
+
+    canal.add(
+      const RemoteMessage(data: {'title': 'Aviso', 'message': mensaje}),
+    );
+    final estado = await bloc.stream.firstWhere(
+      (s) => s.notificaciones.isNotEmpty,
+    );
+
+    expect(estado.notificaciones.first.mensaje, mensaje);
+  });
 }

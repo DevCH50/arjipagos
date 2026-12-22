@@ -76,9 +76,12 @@ class EdoCtaListState extends Equatable {
   }
 
   /// `true` si un pago cuenta para la pantalla actual: es del emisor que se
-  /// está mostrando y el colegio lo tiene publicado para pagarse por internet.
+  /// está mostrando, el colegio lo tiene publicado para pagarse por internet y
+  /// no es «Solo caja».
   bool _cuentaEnPantalla(EstadoDeCuenta pago) =>
-      pago.emisorFiscalId == emisorFiscalActivo && pago.estaDisponibleEnInternet;
+      pago.emisorFiscalId == emisorFiscalActivo &&
+      pago.estaDisponibleEnInternet &&
+      pago.pagable;
 
   /// Calcula el total de todos los pagos seleccionados, de todos los ciclos.
   /// Solo considera pagos que estén disponibles en internet.

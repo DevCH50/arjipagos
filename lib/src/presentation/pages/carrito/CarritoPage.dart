@@ -46,6 +46,16 @@ class _CarritoPageState extends State<CarritoPage> {
   }
 
   @override
+  void dispose() {
+    // El BLoC sigue vivo sin esta pantalla: un cobro a medias se abandona.
+    final bloc = _bloc;
+    if (bloc != null && !bloc.isClosed) {
+      bloc.add(const CarritoAbandonarCobroEvent());
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     // `BlocProvider.value`, no `create`: la instancia vive en el registro y
     // sobrevive a esta pantalla. Cerrarla al salir tiraría el carrito.
@@ -83,7 +93,9 @@ class _CarritoPageState extends State<CarritoPage> {
               return IconButton(
                 icon: const Icon(Icons.delete_sweep),
                 tooltip: AppStrings.carritoVaciarTitle,
-                onPressed: () => _confirmarVaciarCarrito(context),
+                onPressed: state.isProcesandoPago
+                    ? null
+                    : () => _confirmarVaciarCarrito(context),
               );
             }
             return const SizedBox.shrink();

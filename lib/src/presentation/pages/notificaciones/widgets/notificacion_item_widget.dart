@@ -1,3 +1,4 @@
+import 'package:arjipagos/src/core/constants/app_strings.dart';
 import 'package:arjipagos/src/core/utils/html_utils.dart';
 import 'package:arjipagos/src/domain/models/notificacion/notificacion.dart';
 import 'package:flutter/material.dart';
@@ -36,11 +37,13 @@ class NotificacionItemWidget extends StatelessWidget {
           fontWeight: noLeida ? FontWeight.bold : FontWeight.normal,
           color: colorScheme.onSurface,
         ),
-        maxLines: 1,
+        // Dos líneas: con «AVISO URGENTE: » delante, en una sola no se leía de
+        // qué trata el aviso.
+        maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
       subtitle: Text(
-        stripHtml(notificacion.mensaje),
+        _extracto(),
         style: textTheme.bodySmall?.copyWith(
           color: colorScheme.onSurfaceVariant,
         ),
@@ -50,6 +53,14 @@ class NotificacionItemWidget extends StatelessWidget {
       trailing: _buildTrailing(colorScheme, textTheme, noLeida),
       onTap: onTap,
     );
+  }
+
+  /// Texto del mensaje sin etiquetas; si solo trae una imagen, lo dice.
+  String _extracto() {
+    final String texto = stripHtml(notificacion.mensaje);
+    return texto.isEmpty && contieneImagen(notificacion.mensaje)
+        ? AppStrings.notificacionSoloImagen
+        : texto;
   }
 
   /// Construye el avatar circular con ícono de campana.

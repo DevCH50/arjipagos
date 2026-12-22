@@ -242,4 +242,27 @@ void main() {
       expect(tapCount, equals(1));
     });
   });
+
+  testWidgets('un mensaje que solo trae imagen lo dice, no queda en blanco', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      crearWidget(
+        notificacion: notificacionNoLeida(
+          mensaje: '<p><img src="https://x.mx/a.jpg"></p>',
+        ),
+      ),
+    );
+    expect(find.text('Toca para ver la imagen'), findsOneWidget);
+  });
+
+  testWidgets('el título usa hasta dos líneas', (tester) async {
+    await tester.pumpWidget(
+      crearWidget(
+        notificacion: notificacionNoLeida(titulo: 'AVISO URGENTE: clases'),
+      ),
+    );
+    final titulo = tester.widget<Text>(find.text('AVISO URGENTE: clases'));
+    expect(titulo.maxLines, 2);
+  });
 }

@@ -197,6 +197,12 @@ void main() {
           when(
             () => mockGetUserSession.run(),
           ).thenAnswer((_) async => testAuthResponse);
+          // Antes de abrir Adquira se vuelve a pedir la lista.
+          when(
+            () => mockGetEstadosDeCuenta.run(
+              emisorFiscalId: any(named: 'emisorFiscalId'),
+            ),
+          ).thenAnswer((_) async => Success(respuestaCon([testAlumno])));
           return createBloc();
         },
         seed: () => CarritoState(

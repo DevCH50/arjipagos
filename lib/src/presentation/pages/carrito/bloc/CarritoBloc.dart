@@ -6,13 +6,17 @@ import 'package:arjipagos/src/data/api/endpoints.dart';
 import 'package:arjipagos/src/data/api/pasarela_pago.dart';
 import 'package:arjipagos/src/data/dataSource/local/SeleccionPagosStorage.dart';
 import 'package:arjipagos/src/data/dataSource/remote/services/OpenpayService.dart';
+import 'package:arjipagos/src/domain/models/Alumno.dart';
 import 'package:arjipagos/src/domain/models/AuthResponse.dart';
 import 'package:arjipagos/src/domain/models/ErrorCobroOpenpay.dart';
+import 'package:arjipagos/src/domain/models/EstadosDeCuentaResponse.dart';
 import 'package:arjipagos/src/domain/models/OpenpayCheckout.dart';
 import 'package:arjipagos/src/domain/models/PagoRequest.dart';
 import 'package:arjipagos/src/domain/useCases/auth/AuthUseCases.dart';
 import 'package:arjipagos/src/domain/useCases/edocta/EdoCtaUseCases.dart';
+import 'package:arjipagos/src/domain/utils/DepurarSeleccion.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart';
+import 'package:arjipagos/src/presentation/pages/carrito/bloc/AvisoPrevioCobro.dart';
 import 'package:arjipagos/src/presentation/pages/carrito/bloc/CarritoEvent.dart';
 import 'package:arjipagos/src/presentation/pages/carrito/bloc/CarritoState.dart';
 import 'package:arjipagos/src/presentation/utils/GeneracionDeSesion.dart';
@@ -38,6 +42,10 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
   /// [PasarelaPago.openpay]; para los de Adquira nunca se llama.
   final OpenpayService _openpayService;
 
+  /// Cobro en curso. Sube al empezar uno y al abandonarlo, y así la respuesta
+  /// de un cobro que ya no espera nadie se reconoce y se descarta.
+  int _cobroEnCurso = 0;
+
   CarritoBloc({
     required SeleccionPagosStorage seleccionStorage,
     required AuthUseCases authUseCases,
@@ -59,6 +67,7 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
     on<CarritoPagoExitosoEvent>(_onPagoExitoso);
     on<CarritoPagoFallidoEvent>(_onPagoFallido);
     on<CarritoCancelarPagoEvent>(_onCancelarPago);
+    on<CarritoAbandonarCobroEvent>(_onAbandonarCobro);
     on<CarritoLimpiarErrorEvent>(_onLimpiarError);
     on<CarritoLimpiarSesionEvent>(_onLimpiarSesion);
   }
@@ -71,6 +80,22 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
     if (state.errorMessage != null) {
       emit(state.copyWith(clearError: true));
     }
+  }
+
+  /// Deja sin efecto el cobro que se estuviera preparando.
+  /// Ver [CarritoAbandonarCobroEvent].
+  void _onAbandonarCobro(
+    CarritoAbandonarCobroEvent event,
+    Emitter<CarritoState> emit,
+  ) {
+    _cobroEnCurso++;
+    emit(
+      state.copyWith(
+        isProcesandoPago: false,
+        clearPagoData: true,
+        clearError: true,
+      ),
+    );
   }
 
   /// Maneja el evento inicial: carga los pagos seleccionados del storage.
@@ -113,11 +138,27 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
       }
 
       if (result is Success) {
-        final response = (result as Success).data;
+        final List<Alumno> alumnos = (result as Success).data.alumnos;
+
+        // Lo guardado puede llevar cargos que ya se pagaron o que quedaron en
+        // «Solo caja»: salen del carrito, también en disco, y se avisa.
+        final vigentes = depurarSeleccion(pagosSeleccionados, alumnos);
+        final bool salioAlguno =
+            contarSeleccion(vigentes) != contarSeleccion(pagosSeleccionados);
+        if (salioAlguno) {
+          await _seleccionStorage.guardar(vigentes);
+          if (esDeOtraSesion(generacion)) {
+            return;
+          }
+        }
+
         final estadoCargado = state.copyWith(
           isLoading: false,
-          alumnos: response.alumnos,
-          pagosSeleccionados: pagosSeleccionados,
+          alumnos: alumnos,
+          pagosSeleccionados: vigentes,
+          avisoPrevio: salioAlguno
+              ? const AvisoPrevioCobro(MotivoAvisoPrevio.cargosCambiaron)
+              : null,
         );
         emit(estadoCargado);
 
@@ -173,6 +214,12 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
     CarritoQuitarPagoEvent event,
     Emitter<CarritoState> emit,
   ) async {
+    // Con un cobro preparándose el carrito no se toca: se cobraría algo
+    // distinto de lo que se ve.
+    if (state.isProcesandoPago) {
+      return;
+    }
+
     final cicloId = _cicloDelPago(event.alumnoId, event.pagoId);
     if (cicloId == null) {
       return;
@@ -227,6 +274,9 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
     CarritoLimpiarEvent event,
     Emitter<CarritoState> emit,
   ) async {
+    if (state.isProcesandoPago) {
+      return;
+    }
     emit(state.copyWith(pagosSeleccionados: {}));
     await _seleccionStorage.guardar({});
   }
@@ -236,6 +286,10 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
     CarritoPagarEvent event,
     Emitter<CarritoState> emit,
   ) async {
+    // El botón ya se deshabilita; esto cubre dos toques en el mismo fotograma.
+    if (state.isProcesandoPago) {
+      return;
+    }
     if (state.cantidadPagos == 0) {
       emit(state.copyWith(errorMessage: AppStrings.carritoSinPagos));
       return;
@@ -254,11 +308,19 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
       return;
     }
 
+    // Ver [CarritoAbandonarCobroEvent] y [GeneracionDeSesion].
+    final int cobro = ++_cobroEnCurso;
+    final int generacion = generacionDeSesion;
+    bool yaNoSeEspera() => cobro != _cobroEnCurso || esDeOtraSesion(generacion);
+
     emit(state.copyWith(isProcesandoPago: true, clearError: true));
 
     try {
       // Obtener datos de autenticación
       final authResponse = await _authUseCases.getUserSession.run();
+      if (yaNoSeEspera()) {
+        return;
+      }
 
       if (authResponse == null) {
         emit(
@@ -288,11 +350,23 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
       // esa URL existe, la pantalla de pago es idéntica para las dos.
       switch (configuracion.pasarela) {
         case PasarelaPago.adquira:
-          _cobrarPorAdquira(configuracion, authResponse, emit);
+          final alumnos = await _revisarAntesDeCobrar(emit, yaNoSeEspera);
+          if (alumnos != null) {
+            _cobrarPorAdquira(configuracion, authResponse, alumnos, emit);
+          }
         case PasarelaPago.openpay:
-          await _cobrarPorOpenpay(configuracion, authResponse, emit);
+          // Sin revisión previa: `crear-cargo` ya valida en el servidor.
+          await _cobrarPorOpenpay(
+            configuracion,
+            authResponse,
+            emit,
+            yaNoSeEspera,
+          );
       }
     } catch (e) {
+      if (yaNoSeEspera()) {
+        return;
+      }
       AppLogger.error('Error al iniciar el pago', error: e, tag: 'Carrito');
       emit(
         state.copyWith(
@@ -303,14 +377,105 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
     }
   }
 
-  /// Cobro por Adquira — **el camino de siempre, sin un solo cambio.**
+  /// Vuelve a pedir el estado de cuenta y comprueba que **todo** lo elegido se
+  /// pueda pagar todavía y cueste lo mismo.
+  ///
+  /// Adquira cobra sin preguntarle a nuestro servidor, así que este es el único
+  /// sitio donde se puede frenar un cargo que el cajero bloqueó o cobró mientras
+  /// la lista estaba abierta.
+  ///
+  /// Devuelve los alumnos recién recibidos si se puede cobrar. Si no, devuelve
+  /// `null` y ya dejó en el estado el aviso que toca —o nada, si nadie espera—.
+  Future<List<Alumno>?> _revisarAntesDeCobrar(
+    Emitter<CarritoState> emit,
+    bool Function() yaNoSeEspera,
+  ) async {
+    final result = await _edoCtaUseCases.getEstadosDeCuenta.run(
+      emisorFiscalId: emisorFiscalId,
+    );
+    if (yaNoSeEspera()) {
+      return null;
+    }
+
+    if (result is! Success<EstadosDeCuentaResponse>) {
+      AppLogger.warning(
+        'No se pudo revisar la lista: no se abre Adquira',
+        tag: 'Carrito',
+      );
+      emit(
+        state.copyWith(
+          isProcesandoPago: false,
+          avisoPrevio: AvisoPrevioCobro(
+            MotivoAvisoPrevio.sinVerificar,
+            detalle: result is Error<EstadosDeCuentaResponse> ? result.msg : '',
+          ),
+        ),
+      );
+      return null;
+    }
+
+    final List<Alumno> alumnos = result.data.alumnos;
+    final vigentes = depurarSeleccion(state.pagosSeleccionados, alumnos);
+    final revisado = state.copyWith(
+      alumnos: alumnos,
+      pagosSeleccionados: vigentes,
+    );
+
+    // Se compara también lo que el carrito cobraría de verdad: un cargo que
+    // cambió de emisor sigue en la selección, pero ya no entra en este cobro.
+    if (contarSeleccion(vigentes) !=
+            contarSeleccion(state.pagosSeleccionados) ||
+        revisado.cantidadPagos != state.cantidadPagos) {
+      AppLogger.warning(
+        'Hay cargos que ya no se pueden pagar: no se abre Adquira',
+        tag: 'Carrito',
+      );
+      await _seleccionStorage.guardar(vigentes);
+      if (yaNoSeEspera()) {
+        return null;
+      }
+      emit(
+        revisado.copyWith(
+          isProcesandoPago: false,
+          avisoPrevio: const AvisoPrevioCobro(
+            MotivoAvisoPrevio.cargosCambiaron,
+          ),
+        ),
+      );
+      return null;
+    }
+
+    // En centavos: dos sumas de `double` iguales pueden diferir en el último
+    // decimal.
+    final double anterior = state.totalAPagar;
+    final double nuevo = revisado.totalAPagar;
+    if ((anterior * 100).round() != (nuevo * 100).round()) {
+      emit(
+        revisado.copyWith(
+          isProcesandoPago: false,
+          avisoPrevio: AvisoPrevioCobro(
+            MotivoAvisoPrevio.importeCambio,
+            totalAnterior: anterior,
+            totalNuevo: nuevo,
+          ),
+        ),
+      );
+      return null;
+    }
+
+    return alumnos;
+  }
+
+  /// Cobro por Adquira.
   ///
   /// La app arma el formulario con los parámetros del contrato y el WebView le
   /// hace un POST al endpoint del comercio. Lo usa el emisor fiscal 1 ("Pagos
-  /// Pendientes").
+  /// Pendientes"). Los importes salen de [alumnos], lo que acaba de devolver
+  /// [_revisarAntesDeCobrar].
   void _cobrarPorAdquira(
     ConfiguracionAdquira configuracion,
     AuthResponse authResponse,
+    List<Alumno> alumnos,
     Emitter<CarritoState> emit,
   ) {
     if (configuracion.esProvisional) {
@@ -322,12 +487,13 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
       );
     }
 
+    final CarritoState revisado = state.copyWith(alumnos: alumnos);
     final pagoRequest = PagoRequest(
       token: authResponse.accessToken,
       userId: authResponse.user.id,
-      importe: state.totalAPagar,
+      importe: revisado.totalAPagar,
       urlRetorno: Endpoints.pagoUrlRetorno,
-      referencia: state.referenciaPago,
+      referencia: revisado.referenciaPago,
       emisorFiscalId: emisorFiscalId,
       idExpress: configuracion.idExpress,
       financiamiento: configuracion.financiamiento,
@@ -345,7 +511,7 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
     );
 
     emit(
-      state.copyWith(
+      revisado.copyWith(
         isProcesandoPago: false,
         pagoData: {
           'url': configuracion.endpoint,
@@ -376,6 +542,7 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
     ConfiguracionAdquira configuracion,
     AuthResponse authResponse,
     Emitter<CarritoState> emit,
+    bool Function() yaNoSeEspera,
   ) async {
     final String referencia = state.referenciaPago;
 
@@ -390,7 +557,7 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
 
     // El evento pudo cerrarse mientras esperábamos —el usuario salió del
     // carrito, o se cerró la sesión—. Emitir aquí reventaría.
-    if (emit.isDone) {
+    if (emit.isDone || yaNoSeEspera()) {
       AppLogger.warning(
         'El carrito se cerró antes de recibir la URL de OpenPay — '
         'ref $referencia',

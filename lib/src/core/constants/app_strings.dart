@@ -120,6 +120,9 @@ class AppStrings {
   static const String edoCtaPagoNum = 'Pago #';
   static const String edoCtaVencido = 'Vencido';
   static const String edoCtaPendiente = 'Pendiente';
+  /// Motivo de un cargo «Solo caja». Texto acordado con el backend.
+  static const String edoCtaPagoEnEscuela =
+      'Este pago se realiza en la escuela.';
   // El «de este concepto» no es un adorno: la regla se aplica por separado en
   // cada concepto, así que un mensaje que hable de "los pagos anteriores" a
   // secas manda al usuario a buscar renglones que no tienen nada que ver.
@@ -153,6 +156,22 @@ class AppStrings {
   static const String carritoQuitar = 'Quitar';
   static const String carritoQuitarOrden =
       'Debe quitar primero los pagos más recientes de este concepto';
+
+  // Avisos de la revisión que se hace antes de abrir Adquira.
+  static const String carritoCargosCambiaronTitle = 'Tus pagos cambiaron';
+  static const String carritoCargosCambiaron =
+      'Algunos pagos cambiaron y ya no se pueden hacer desde la app. '
+      'Actualizamos tu estado de cuenta.';
+  static const String carritoImporteCambioTitle = 'El importe cambió';
+  static const String carritoImporteCambio =
+      'El total de tus pagos se actualizó. Revísalo antes de continuar.';
+  static const String carritoTotalAnterior = 'Total anterior:';
+  static const String carritoTotalNuevo = 'Total nuevo:';
+  static const String carritoContinuarPago = 'Continuar';
+  static const String carritoSinVerificarTitle = 'No se abrió el pago';
+  static const String carritoSinVerificar =
+      'No pudimos revisar tu estado de cuenta antes de cobrar. No se realizó '
+      'ningún cargo.';
   static const String carritoReferenciaExcede =
       'La referencia de pago excede el límite permitido por la pasarela.\n\n'
       'Regresa a Estados de Cuenta y reduce la cantidad de pagos seleccionados.';
@@ -435,6 +454,8 @@ class AppStrings {
 
   static const String bannersSeccion = 'Avisos';
   static const String bannersVerAviso = 'Ver aviso';
+  /// Extracto de un aviso que solo trae una imagen, sin texto.
+  static const String notificacionSoloImagen = 'Toca para ver la imagen';
   static const String bannersImagenNoDisponible = 'Imagen no disponible';
   static const String bannersImagenCargando = 'Cargando imagen';
   static const String bannersNuevo = 'Nuevo';

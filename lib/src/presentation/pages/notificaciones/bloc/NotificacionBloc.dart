@@ -153,8 +153,11 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState>
     final dataTitle = message.data['title']?.toString() ?? '';
     final dataBodyRaw = message.data['message']?.toString() ??
         message.data['body']?.toString() ?? '';
-    // Limpiar HTML del cuerpo para mostrar texto plano en la lista.
-    final dataBody = stripHtml(dataBodyRaw);
+    // El HTML se guarda entero, igual que llega del historial: el renglón ya lo
+    // limpia al pintarlo, y el detalle lo necesita para enseñar la imagen y el
+    // formato. `stripHtml` aquí solo dice si hay algo que leer.
+    final bool hayCuerpo =
+        stripHtml(dataBodyRaw).isNotEmpty || contieneImagen(dataBodyRaw);
 
     final systemTitle = message.notification?.title ?? '';
     final systemBody = message.notification?.body ?? '';
@@ -182,7 +185,7 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState>
     final notificacion = Notificacion(
       id: idMensaje,
       titulo: titulo,
-      mensaje: dataBody.isNotEmpty ? dataBody : systemBody,
+      mensaje: hayCuerpo ? dataBodyRaw : systemBody,
       campania: message.data['campania']?.toString() ?? '',
       fecha: DateTime.now(),
       isRead: false,

@@ -1098,6 +1098,18 @@ Adquira**, que es donde significa algo.
 
 El plan completo está en `Plan OpenPay Frontend.md`; lo que falta del servidor, en su §7.
 
+### «Solo caja» y la revisión antes de Adquira (2026-12-22)
+
+- **`incluir_bloqueados: 1` y `pagable` van juntos.** `EdoCtaService` pide los cargos «Solo caja», que
+  llegan con `pagable: false`. Quien deje de respetar `pagable` tiene que quitar el parámetro, o se
+  podrían pagar. La serie bloqueada la calcula el servidor: la app no deduce nada.
+- **Adquira no se abre sin volver a pedir la lista** (`CarritoBloc._revisarAntesDeCobrar`): cobra sin
+  pasar por nuestro servidor, así que es el único freno contra una lista vieja. Ante cualquier duda
+  —también si la consulta falla—, no se abre. OpenPay no la lleva: `crear-cargo` ya valida.
+- **`CarritoPage.dispose` abandona el cobro a medias.** El BLoC sobrevive a la pantalla; sin eso, una
+  respuesta tardía dejaba `pagoData` puesto y el pago se abría solo al volver al carrito.
+- Tests: `carrito_revision_previa_test.dart`, `solo_caja_test.dart`, `avisos_del_carrito_test.dart`.
+
 ### Adquira: el código 5 no es un rechazo
 
 **Adquira rechaza con `codigo: 5` («Ya se encuentra un pago con esa referencia») una referencia que
@@ -1428,6 +1440,9 @@ cosas que los tests no ven:
   `material_ui`. Mezclarlo con la app, que usa el Material del SDK, solo se valida en dispositivo.
 - **`google_fonts` 9.0.0** (revisado el 2026-09-28, con Flutter 3.47.5) depende de `material_ui`
   por lo mismo que `cached_network_image` 4, y además no trae nada que la app use. Se queda en 8.x.
+
+- **`flutter_widget_from_html_core` 0.18.0** (revisado el 2026-12-22) añade `material_ui`, el mismo
+  desacople, y cambia la API de `WidgetFactory`, que aquí extiende `ContenidoHtml`. Se queda en 0.17.x.
 
 - **`cupertino_icons` 2.0.0** (revisado el 2026-10-01) migra a `cupertino_ui` en lugar de
   `flutter/cupertino.dart`: el mismo desacople. La app no usa `CupertinoIcons` en `lib/`, así que no

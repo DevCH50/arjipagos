@@ -261,6 +261,16 @@ void main() {
           when(
             () => mockGetUserSession.run(),
           ).thenAnswer((_) async => TestAuthResponse.valid);
+          final alumnos = _estadoCon({
+            _kCiclo: {
+              1: [10001, 10002, 10003, 10004, 10005],
+            },
+          }).alumnos!;
+          when(
+            () => mockGetEstadosDeCuenta.run(
+              emisorFiscalId: any(named: 'emisorFiscalId'),
+            ),
+          ).thenAnswer((_) async => Success(respuestaCon(alumnos)));
           return createBloc();
         },
         seed: () => _estadoCon({

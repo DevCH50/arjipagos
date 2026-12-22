@@ -57,6 +57,15 @@ class CarritoCancelarPagoEvent extends CarritoEvent {
   const CarritoCancelarPagoEvent();
 }
 
+/// El usuario salió del carrito: si había un cobro preparándose, se abandona.
+///
+/// El BLoC sobrevive a la pantalla. Sin esto, la respuesta que llegara después
+/// dejaría `pagoData` puesto y **el pago se abriría solo** al volver a entrar
+/// al carrito, quizá con otra selección.
+class CarritoAbandonarCobroEvent extends CarritoEvent {
+  const CarritoAbandonarCobroEvent();
+}
+
 /// Evento para descartar el error que ya se le enseñó al usuario.
 ///
 /// Hace falta porque el diálogo de error lo dispara `carrito_body` mirando

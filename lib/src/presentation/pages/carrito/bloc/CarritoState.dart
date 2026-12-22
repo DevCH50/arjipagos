@@ -4,6 +4,7 @@ import 'package:arjipagos/src/domain/models/Alumno.dart';
 import 'package:arjipagos/src/domain/models/ErrorCobroOpenpay.dart';
 import 'package:arjipagos/src/domain/models/EstadoDeCuenta.dart';
 import 'package:arjipagos/src/domain/utils/AmbitoDeSeleccion.dart';
+import 'package:arjipagos/src/presentation/pages/carrito/bloc/AvisoPrevioCobro.dart';
 import 'package:equatable/equatable.dart';
 
 /// Estado del BLoC de Carrito.
@@ -40,6 +41,10 @@ class CarritoState extends Equatable {
   /// cualquier otro error. Se limpia junto con [errorMessage].
   final MotivoFalloCobro? motivoFallo;
 
+  /// Qué encontró la revisión previa al cobro, si no dejó abrir la pasarela o
+  /// si al abrir el carrito hubo que sacar cargos. Se limpia con [errorMessage].
+  final AvisoPrevioCobro? avisoPrevio;
+
   /// Datos del pago para el WebView: {url, params, token}.
   final Map<String, dynamic>? pagoData;
 
@@ -66,6 +71,7 @@ class CarritoState extends Equatable {
     this.errorMessage,
     this.errorDeCarga,
     this.motivoFallo,
+    this.avisoPrevio,
     this.pagoData,
     this.pagoExitoso = false,
     this.mensajeExito,
@@ -81,6 +87,7 @@ class CarritoState extends Equatable {
     String? errorMessage,
     String? errorDeCarga,
     MotivoFalloCobro? motivoFallo,
+    AvisoPrevioCobro? avisoPrevio,
     Map<String, dynamic>? pagoData,
     bool? pagoExitoso,
     String? mensajeExito,
@@ -99,6 +106,7 @@ class CarritoState extends Equatable {
           ? null
           : (errorDeCarga ?? this.errorDeCarga),
       motivoFallo: clearError ? null : (motivoFallo ?? this.motivoFallo),
+      avisoPrevio: clearError ? null : (avisoPrevio ?? this.avisoPrevio),
       pagoData: clearPagoData ? null : (pagoData ?? this.pagoData),
       pagoExitoso: pagoExitoso ?? this.pagoExitoso,
       mensajeExito: mensajeExito ?? this.mensajeExito,
@@ -119,10 +127,11 @@ class CarritoState extends Equatable {
   /// mensajes de aviso, que deben citar el límite real y no el de otro.
   int get maxLongitudReferencia => _politica.maxLongitudReferencia;
 
-  /// `true` si el pago pertenece a este carrito: está seleccionado y es del
-  /// emisor fiscal que se está viendo.
+  /// `true` si el pago pertenece a este carrito: está seleccionado, es del
+  /// emisor fiscal que se está viendo y no es «Solo caja».
   bool _enEsteCarrito(Alumno alumno, EstadoDeCuenta pago) =>
       pago.emisorFiscalId == emisorFiscalActivo &&
+      pago.pagable &&
       pagosDe(pago.cicloId, alumno.alumnoId).contains(pago.id);
 
   /// Calcula el total a pagar de los pagos seleccionados de este emisor, de
@@ -224,6 +233,7 @@ class CarritoState extends Equatable {
         errorMessage,
         errorDeCarga,
         motivoFallo,
+        avisoPrevio,
         pagoData,
         pagoExitoso,
         mensajeExito,

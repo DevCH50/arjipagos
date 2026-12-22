@@ -87,6 +87,11 @@ void main() {
       expect(sinEmisor['user_id'], equals(TestAuthResponse.valid.user.id));
     });
 
+    test('siempre pide los cargos «Solo caja»', () async {
+      expect((await bodyEnviado(emisorFiscalId: 1))['incluir_bloqueados'], 1);
+      expect((await bodyEnviado())['incluir_bloqueados'], 1);
+    });
+
     test('va como número, no como texto', () async {
       // El body de este endpoint es JSON —a diferencia del form-data de
       // Adquira—, así que el emisor viaja como entero.

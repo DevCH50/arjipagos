@@ -1,15 +1,15 @@
 import 'package:arjipagos/src/domain/models/notificacion/notificacion.dart';
 import 'package:arjipagos/src/presentation/pages/notificaciones/bloc/NotificacionBloc.dart';
 import 'package:arjipagos/src/presentation/pages/notificaciones/bloc/NotificacionEvent.dart';
+import 'package:arjipagos/src/presentation/widgets/contenido_html.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 
 /// Bottom sheet que muestra el detalle completo de una notificación.
 ///
 /// Al abrirse, marca automáticamente la notificación como leída enviando
 /// [MarcarLeidaEvent] al [NotificacionBloc]. Renderiza el contenido HTML
-/// usando el paquete `flutter_widget_from_html_core`.
+/// con [ContenidoHtml], imágenes incluidas.
 ///
 /// Uso recomendado mediante [showModalBottomSheet] con `isScrollControlled: true`.
 class NotificacionDetalleWidget extends StatefulWidget {
@@ -106,7 +106,7 @@ class _DetalleContenido extends StatelessWidget {
                     const SizedBox(height: 12),
                     Divider(color: colorScheme.outlineVariant),
                     const SizedBox(height: 12),
-                    HtmlWidget(
+                    ContenidoHtml(
                       _procesarHtml(notificacion.mensaje, isDark, colorScheme),
                       textStyle: textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurface,

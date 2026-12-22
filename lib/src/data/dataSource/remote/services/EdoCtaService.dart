@@ -88,6 +88,10 @@ class EdoCtaService {
       final Map<String, dynamic> body = {
         'user_id': userId,
         'emisorfiscal_id': ?emisorFiscalId,
+        // Pide también los cargos «Solo caja», que llegan con `pagable: false`.
+        // 🔴 Solo se puede mandar porque la app respeta ese campo: quien deje de
+        // hacerlo tiene que quitar también esta línea, o se podrían pagar.
+        'incluir_bloqueados': 1,
       };
 
       final response = await http

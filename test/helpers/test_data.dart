@@ -8,6 +8,7 @@ import 'package:arjipagos/src/domain/models/Alumno.dart';
 import 'package:arjipagos/src/domain/models/notificacion/notificacion.dart';
 import 'package:arjipagos/src/domain/models/AuthResponse.dart';
 import 'package:arjipagos/src/domain/models/EstadoDeCuenta.dart';
+import 'package:arjipagos/src/domain/models/EstadosDeCuentaResponse.dart';
 import 'package:arjipagos/src/domain/models/User.dart';
 
 /// Datos de prueba para User.
@@ -404,6 +405,7 @@ EstadoDeCuenta pagoDePrueba({
   bool deudaAnterior = false,
   bool aceptaPagosDiversos = true,
   bool estaDisponibleEnInternet = true,
+  bool pagable = true,
   int numPago = 1,
   bool numPagoActivo = true,
   double total = 1000.0,
@@ -423,8 +425,18 @@ EstadoDeCuenta pagoDePrueba({
     numPago: numPago,
     aceptaPagosDiversos: aceptaPagosDiversos,
     estaDisponibleEnInternet: estaDisponibleEnInternet,
+    pagable: pagable,
   );
 }
+
+/// Respuesta correcta de `estado-de-cuenta-sin-pagar` con [alumnos].
+EstadosDeCuentaResponse respuestaCon(List<Alumno> alumnos) =>
+    EstadosDeCuentaResponse(
+      alumnos: alumnos,
+      familia: 'Test',
+      success: true,
+      message: '',
+    );
 
 /// Un [Alumno] con la lista de pagos que se le pase, tal cual.
 Alumno alumnoConPagos(int alumnoId, List<EstadoDeCuenta> pagos) =>

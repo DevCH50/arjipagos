@@ -4,6 +4,10 @@
 /// del backend y convertirlo en texto plano legible.
 library;
 
+/// `true` si [html] lleva alguna imagen (`<img …>`).
+bool contieneImagen(String html) =>
+    RegExp(r'<img\s', caseSensitive: false).hasMatch(html);
+
 /// Elimina todas las etiquetas HTML de [html] y decodifica entidades comunes.
 ///
 /// Soporta:

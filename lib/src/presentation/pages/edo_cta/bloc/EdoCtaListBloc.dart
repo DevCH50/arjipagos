@@ -9,6 +9,7 @@ import 'package:arjipagos/src/domain/models/EstadoDeCuenta.dart';
 import 'package:arjipagos/src/domain/models/EstadosDeCuentaResponse.dart';
 import 'package:arjipagos/src/domain/models/PoliticaEmisor.dart';
 import 'package:arjipagos/src/domain/utils/AmbitoDeSeleccion.dart';
+import 'package:arjipagos/src/domain/utils/DepurarSeleccion.dart';
 import 'package:arjipagos/src/domain/useCases/edocta/EdoCtaUseCases.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart' as utils;
 import 'package:arjipagos/src/presentation/pages/edo_cta/bloc/EdoCtaListEvent.dart';
@@ -216,6 +217,13 @@ class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState>
             response: data,
             isLoading: false,
             errorMessage: null,
+            // Fuera lo que ya no se puede pagar. Solo en memoria: el almacén
+            // lo depura el carrito, que es quien cobra, y así esta carga no
+            // pisa lo que el usuario esté cambiando allí mientras tanto.
+            pagosSeleccionados: depurarSeleccion(
+              state.pagosSeleccionados,
+              data.alumnos,
+            ),
           ),
         );
       } else if (result is utils.Error<EstadosDeCuentaResponse>) {
@@ -265,6 +273,11 @@ class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState>
       orElse: () => throw Exception('Pago no encontrado'),
     );
 
+    // «Solo caja»: el renglón ya no ofrece casilla, esto es la segunda barrera.
+    if (!pago.pagable) {
+      return;
+    }
+
     // El ciclo sigue siendo la llave del mapa de selección, aunque el ámbito de
     // la regla sea más estrecho.
     final cicloId = pago.cicloId;
@@ -272,9 +285,10 @@ class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState>
     // Los pagos publicados en internet que comparten ámbito con éste —mismo
     // ciclo, mismo emisor, mismo concepto y mismo tipo de deuda—, ordenados por
     // id. Ver `ambitoDeSeleccion`: el orden ascendente y el arrastre al
-    // deseleccionar se evalúan aquí dentro y en ningún sitio más.
+    // deseleccionar se evalúan aquí dentro y en ningún sitio más. Los «Solo
+    // caja» no cuentan: no pueden ser «el que sigue por pagar».
     final idsDisponibles = alumno.estadoDeCuenta
-        .where((e) => e.estaDisponibleEnInternet)
+        .where((e) => e.estaDisponibleEnInternet && e.pagable)
         .idsDelMismoAmbitoQue(pago);
 
     // Obtener los pagos actualmente seleccionados para este alumno en el ciclo
@@ -417,6 +431,15 @@ class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState>
     if (esDeOtraSesion(generacion)) {
       return;
     }
-    emit(state.copyWith(pagosSeleccionados: pagosGuardados));
+    // Contra la lista que hay en pantalla: el almacén puede conservar un cargo
+    // que la última carga ya descartó.
+    final alumnos = state.alumnos;
+    emit(
+      state.copyWith(
+        pagosSeleccionados: alumnos == null
+            ? pagosGuardados
+            : depurarSeleccion(pagosGuardados, alumnos),
+      ),
+    );
   }
 }

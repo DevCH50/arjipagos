@@ -14,6 +14,47 @@ el 2026-09-28. **Llaves de producción puestas** (confirmado por Carlos el 2026-
 el `.env` del backend). Ese día los conceptos del EF2 ya llegaban a un tutor normal en el Oppo. Falta
 ver el primer cobro real de producción por OpenPay desde la app.
 
+### 2026-12-22 — «Solo caja», revisión antes de Adquira e imágenes en avisos (Linux)
+
+Encargo del backend `ENCARGO_SOLO_CAJA_Y_AVISOS.md`. Va **dentro de la 1.0.37+46**, que seguía sin
+publicar. **Programado, con tests y probado en el Galaxy y el Oppo.**
+
+> ⚠️ **El APK y el AAB del 2026-12-18 ya no sirven: subir los del 2026-12-22, 14:49.** Carlos confirmó
+> ese día que el backend ya está en Producción, así que la 1.0.37 se puede publicar.
+
+- **«Solo caja»:** la app manda `incluir_bloqueados: 1` y lee `pagable` (`true` si no llega). El cargo
+  sale con candado y «Este pago se realiza en la escuela.»; no se selecciona, no suma, no entra en la
+  referencia ni cuenta como «el que sigue por pagar». `depurarSeleccion` saca de la selección lo que se
+  bloqueó o ya no llega; en disco lo hace solo el carrito.
+- **Revisión antes de Adquira** (`CarritoBloc._revisarAntesDeCobrar`): vuelve a pedir la lista y solo
+  abre la pasarela si todo sigue igual. Si no: «Tus pagos cambiaron», «El importe cambió» (con los dos
+  totales y «Continuar», que revisa otra vez) o «No se abrió el pago» (con «Reintentar»). OpenPay no la
+  necesita.
+- **Mientras se prepara un cobro** no se puede quitar, vaciar ni pagar dos veces; y si el tutor sale del
+  carrito, el cobro se abandona (`CarritoAbandonarCobroEvent`) en vez de abrirse solo al volver.
+- **Error del carrito:** solo se cierra con «Aceptar». Tocando fuera, un 422 de OpenPay no recargaba.
+- **Avisos y notificaciones:** `ContenidoHtml` enseña las imágenes con hueco visible, caché en disco y
+  un icono si fallan (antes «❌»). Un push con la app abierta conserva el HTML, así que el detalle enseña
+  la imagen sin recargar. Títulos de la bandeja a dos líneas.
+- **1330 tests en verde** (43 nuevos), sin errores ni warnings en el análisis.
+- **Probado en el Galaxy y el Oppo** (debug, con un servidor simulado en la Linux y datos inventados: la
+  VM no arrancó porque homestead-sism ocupa el puerto 2200): candado y su diálogo, selección, servidor
+  caído, importe cambiado, cargo bloqueado con la lista vieja, salir a media consulta, 422 de OpenPay
+  (ni tocando fuera ni con atrás se salta), cartel de 3 MB, imagen rota, bandeja y tema oscuro. Sin red,
+  solo en el Oppo. Los dos quedaron otra vez con el release del 18-dic, sin sesión.
+- Salió ahí y se corrigió: el lector de pantalla leía dos veces el motivo de «Solo caja».
+- **Probado también contra la VM de ArjiApp** (22-dic, familia 733, los bloqueos los puso Carlos desde la
+  web), en los dos teléfonos y con las dos pasarelas: cargo bloqueado con el carrito ya abierto, 422 real
+  de OpenPay, candados de toda la serie, y Adquira y OpenPay abren bien si nada cambió (se cerraron sin pagar).
+- Al quitar los bloqueos, los cargos se vuelven a poder pagar: las dos pasarelas abren.
+- **Actualización:** Flutter 3.50.3 ya era la última y ningún paquete sube dentro de su rango.
+  `flutter_widget_from_html_core` 0.18.0 se deja fuera: depende de `material_ui` (ver CLAUDE.md).
+- **APK (65.0 MB) y AAB (64.6 MB) regenerados** ese día a las 14:49, con el dex verificado. Ese release se
+  instaló encima en el Galaxy y el Oppo y se recorrió contra Producción con CATutorP811: login, las cuatro
+  pantallas y un aviso con su imagen. P811 no tiene cargos allí, así que `pagable` no se vio en Producción.
+- **Falta:** Android 7 (la VM de ArjiApp ocupa KVM), un push con imagen y la app abierta, el iPhone
+  (la Mac tiene que pasar antes a Flutter 3.50.3) y decidir si se sube `version_minima`.
+
 ### 2026-12-18 — 1.0.37+46: Flutter 3.50.3 y paquetes al día (Linux)
 
 Las dos tiendas están en la 1.0.36 (comprobado ese día) → **1.0.37+46**, SIN publicar.

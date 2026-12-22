@@ -1,8 +1,8 @@
 import 'package:arjipagos/src/core/utils/contenido_a_html.dart';
 import 'package:arjipagos/src/domain/models/banner/BannerInfo.dart';
+import 'package:arjipagos/src/presentation/widgets/contenido_html.dart';
 import 'package:arjipagos/src/presentation/widgets/imagen_remota.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 
 /// Hoja inferior con el aviso completo.
 ///
@@ -146,7 +146,7 @@ class _BannerDetalleContenido extends StatelessWidget {
         const SizedBox(height: 16),
         Divider(color: theme.colorScheme.outlineVariant, height: 1),
         const SizedBox(height: 16),
-        HtmlWidget(
+        ContenidoHtml(
           contenidoAHtml(banner.cuerpo, banner.formato),
           // Interlineado de lectura: el cuerpo es una nota, no una etiqueta.
           // El color sale del tema, así que se lee igual en claro y en oscuro

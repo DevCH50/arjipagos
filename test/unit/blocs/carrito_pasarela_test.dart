@@ -47,11 +47,13 @@ void main() {
   late MockSharedPref mockSharedPref;
   late MockGetUserSessionUseCase mockGetUserSession;
   late MockOpenpayService mockOpenpay;
+  late MockGetEstadosDeCuentaUseCase mockLista;
 
   setUp(() {
     mockSharedPref = MockSharedPref();
     mockGetUserSession = MockGetUserSessionUseCase();
     mockOpenpay = MockOpenpayService();
+    mockLista = MockGetEstadosDeCuentaUseCase();
 
     when(() => mockSharedPref.readMap(any())).thenAnswer((_) async => null);
     when(() => mockSharedPref.save(any(), any())).thenAnswer((_) async {});
@@ -66,7 +68,7 @@ void main() {
       claveSeleccion: ConfiguracionAdquira.para(emisorFiscalId).claveSeleccion,
     ),
     authUseCases: createMockAuthUseCases(getUserSession: mockGetUserSession),
-    edoCtaUseCases: createMockEdoCtaUseCases(),
+    edoCtaUseCases: createMockEdoCtaUseCases(getEstadosDeCuenta: mockLista),
     emisorFiscalId: emisorFiscalId,
     openpayService: mockOpenpay,
   );
@@ -106,7 +108,13 @@ void main() {
   group('Emisor 1 — Adquira, intacto', () {
     blocTest<CarritoBloc, CarritoState>(
       'manda el formulario al endpoint de Adquira con sus parámetros',
-      build: () => crearBloc(1),
+      build: () {
+        // La revisión previa devuelve los mismos cargos, sin cambios.
+        when(() => mockLista.run(emisorFiscalId: 1)).thenAnswer(
+          (_) async => Success(respuestaCon(conDosCargos(1).alumnos!)),
+        );
+        return crearBloc(1);
+      },
       seed: () => conDosCargos(1),
       act: (bloc) => bloc.add(const CarritoPagarEvent()),
       verify: (bloc) {
@@ -144,6 +152,10 @@ void main() {
       verify: (bloc) {
         final referencia = bloc.state.referenciaPago;
         verify(() => mockOpenpay.crearCargo(referencia)).called(1);
+        // OpenPay no pide la lista: `crear-cargo` ya valida en el servidor.
+        verifyNever(
+          () => mockLista.run(emisorFiscalId: any(named: 'emisorFiscalId')),
+        );
 
         final pagoData = bloc.state.pagoData!;
         expect(pagoData['url'], _urlOpenpay);

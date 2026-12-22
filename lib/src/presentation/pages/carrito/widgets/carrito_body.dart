@@ -3,6 +3,7 @@ import 'package:arjipagos/src/presentation/pages/carrito/bloc/CarritoBloc.dart';
 import 'package:arjipagos/src/presentation/pages/carrito/bloc/CarritoEvent.dart';
 import 'package:arjipagos/src/presentation/pages/carrito/bloc/CarritoState.dart';
 import 'package:arjipagos/src/presentation/pages/carrito/tras_fallo_cobro.dart';
+import 'package:arjipagos/src/presentation/pages/carrito/widgets/aviso_previo_dialog.dart';
 import 'package:arjipagos/src/presentation/pages/carrito/widgets/carrito_alumno_card.dart';
 import 'package:arjipagos/src/presentation/pages/carrito/widgets/carrito_empty_widget.dart';
 import 'package:arjipagos/src/presentation/pages/carrito/widgets/carrito_loading_widget.dart';
@@ -17,6 +18,21 @@ class CarritoBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<CarritoBloc, CarritoState>(
+      // Una vez por aviso: el estado lo conserva y sigue emitiendo por otras
+      // cosas.
+      listenWhen: (antes, ahora) =>
+          ahora.avisoPrevio != null && ahora.avisoPrevio != antes.avisoPrevio,
+      listener: (context, state) => mostrarAvisoPrevioCobro(
+        context,
+        aviso: state.avisoPrevio!,
+        emisorFiscalId: state.emisorFiscalActivo,
+      ),
+      child: _buildContenido(),
+    );
+  }
+
+  Widget _buildContenido() {
     return BlocConsumer<CarritoBloc, CarritoState>(
       listener: _onStateChange,
       builder: (context, state) {
@@ -41,7 +57,12 @@ class CarritoBody extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           itemCount: state.itemsCarrito.length,
           itemBuilder: (context, index) {
-            return CarritoAlumnoCard(item: state.itemsCarrito[index]);
+            // Con un cobro preparándose no se quita nada; la lista sí se
+            // puede desplazar.
+            return AbsorbPointer(
+              absorbing: state.isProcesandoPago,
+              child: CarritoAlumnoCard(item: state.itemsCarrito[index]),
+            );
           },
         );
       },
@@ -80,34 +101,49 @@ class CarritoBody extends StatelessWidget {
   void _mostrarDialogoError(BuildContext context, CarritoState state) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        icon: Icon(
-          Icons.error_outline,
-          color: Theme.of(ctx).colorScheme.error,
-          size: 48,
-        ),
-        title: const Text(AppStrings.error),
-        content: Text(state.errorMessage!),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              // Se descarta al cerrarlo, no al mostrarlo: mientras el error
-              // siga en el estado, cualquier cambio posterior del carrito
-              // volvería a sacar este mismo aviso.
-              context.read<CarritoBloc>().add(const CarritoLimpiarErrorEvent());
-              // Si el cobro de OpenPay no se pudo crear, puede tocar ir al
-              // login (401) o recargar los cargos (422).
-              actuarTrasFalloCobro(
-                context,
-                motivo: state.motivoFallo,
-                emisorFiscalId: state.emisorFiscalActivo,
-              );
-            },
-            child: const Text(AppStrings.accept),
-          ),
-        ],
+      // Solo se sale con «Aceptar»: de ese botón cuelga ir al login (401) o
+      // recargar los cargos (422). Tocando fuera, o con el botón atrás, el
+      // carrito se quedaba con cargos que ya no se pueden cobrar.
+      barrierDismissible: false,
+      builder: (ctx) => PopScope(
+        canPop: false,
+        child: _buildDialogoError(context, ctx, state),
       ),
+    );
+  }
+
+  Widget _buildDialogoError(
+    BuildContext context,
+    BuildContext ctx,
+    CarritoState state,
+  ) {
+    return AlertDialog(
+      icon: Icon(
+        Icons.error_outline,
+        color: Theme.of(ctx).colorScheme.error,
+        size: 48,
+      ),
+      title: const Text(AppStrings.error),
+      content: Text(state.errorMessage!),
+      actions: [
+        TextButton(
+          onPressed: () {
+            Navigator.pop(ctx);
+            // Se descarta al cerrarlo, no al mostrarlo: mientras el error
+            // siga en el estado, cualquier cambio posterior del carrito
+            // volvería a sacar este mismo aviso.
+            context.read<CarritoBloc>().add(const CarritoLimpiarErrorEvent());
+            // Si el cobro de OpenPay no se pudo crear, puede tocar ir al
+            // login (401) o recargar los cargos (422).
+            actuarTrasFalloCobro(
+              context,
+              motivo: state.motivoFallo,
+              emisorFiscalId: state.emisorFiscalActivo,
+            );
+          },
+          child: const Text(AppStrings.accept),
+        ),
+      ],
     );
   }
 }
