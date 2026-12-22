@@ -52,7 +52,11 @@ publicar. **Programado, con tests y probado en el Galaxy y el Oppo.**
 - **APK (65.0 MB) y AAB (64.6 MB) regenerados** ese día a las 14:49, con el dex verificado. Ese release se
   instaló encima en el Galaxy y el Oppo y se recorrió contra Producción con CATutorP811: login, las cuatro
   pantallas y un aviso con su imagen. P811 no tiene cargos allí, así que `pagable` no se vio en Producción.
-- **Falta:** Android 7 (la VM de ArjiApp ocupa KVM), un push con imagen y la app abierta, el iPhone
+- **Android 7 (emulador `Android7_API24`), probado el mismo día:** el release contra Producción (login, las
+  cuatro pantallas, notificaciones y un aviso con imagen; TLS bien) y, en debug con servidor simulado,
+  candados, los tres avisos previos a Adquira, el 422 de OpenPay y un cartel de 3 MB. Sin errores. No se
+  abrió ahí ninguna pasarela.
+- **Falta:** un push con imagen y la app abierta, el iPhone
   (la Mac tiene que pasar antes a Flutter 3.50.3) y decidir si se sube `version_minima`.
 
 ### 2026-12-18 — 1.0.37+46: Flutter 3.50.3 y paquetes al día (Linux)
