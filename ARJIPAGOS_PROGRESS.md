@@ -29,7 +29,7 @@ Play rechazó el AAB del 22-dic: «El código de versión 46 ya se ha usado». E
 
 ### 2026-12-23 — Mac nueva (Apple silicon): 1.0.37+46 subida a App Store Connect
 
-`Mac17,8` (M5 Pro), macOS 26.7.5, Xcode 27.3. Se sigue `MIGRAR_A_NUEVA_MAC_2027.md`. **Hecho, pasos 1 a 14
+`Mac17,8` (M5 Pro), macOS 26.7.5, Xcode 27.3. Se sigue `MIGRAR_A_NUEVA_MAC_2027.md`. **Hecho, pasos 1 a 15
 de la §11:**
 
 - Homebrew, CocoaPods 1.17.0 (de ahí el cambio de `ios/Podfile.lock`), git, SSH con GitHub y acceso total
@@ -46,8 +46,14 @@ de la §11:**
 
 - **Archive y subida a App Store Connect hechos por Carlos desde esta Mac** (1.0.37+46, SDK de iOS 27.3).
 
-**Falta:** instalarla desde TestFlight y confirmar push tocado con la app cerrada del todo, ticket PDF, Face ID, «Solo caja» e
-imágenes en los avisos; después, mandarla a revisión. Con la subida hecha ya se puede pasar a la §13 (retirar la Intel).
+- **TestFlight comprobado por Carlos el mismo día:** push tocado con la app cerrada del todo, ticket PDF, Face ID, «Solo caja»
+  e imágenes en los avisos, todo bien. **Enviada a revisión.**
+
+- **Publicada en la App Store el 2026-12-23** (confirmado por Carlos).
+
+**Falta:** retirar la Intel (§13 de la guía). **No borrarla antes de copiar sus Archives:** en `otros/archives_ios/` no están las
+carpetas 2026-10-01, 2026-10-07, 2026-10-08 y 2026-11-19. También, ver la app en el iPhone Duo o su simulador: esta es la
+primera versión con el SDK 27.1 o posterior, y ahí ya no corre en modo compatibilidad.
 
 
 ### 2026-12-22 — «Solo caja», revisión antes de Adquira e imágenes en avisos (Linux)

@@ -172,12 +172,15 @@ soporte de dispositivo: lo que baja se llama «iOS 26.3.1 Universal Simulator» 
 Después, verificar con `-showdestinations` que «Any iOS Device» vuelve a estar bajo *Available*,
 no bajo *Ineligible*.
 
+**Con Xcode 27.3 (2026-12-23) se compila y se archiva sin ningún runtime instalado** (`simctl list runtimes` sale vacío). La regla
+se mantiene: no borrarlos sin motivo.
+
 **Qué sí se puede borrar sin romper nada**, comprobado el mismo día:
 
 | Qué | Cuánto | Nota |
 | --- | --- | --- |
 | `~/Library/Developer/Xcode/iOS DeviceSupport/<version>` de versiones que ya no lleva ningún aparato | ~6.6 GB cada una | Mirar antes `xcrun devicectl device info details` o `xctrace list devices`: **no borrar la del iOS que lleva el iPhone hoy** |
-| `~/Library/Developer/Xcode/DerivedData` | varios GB | Se regenera |
+| `~/Library/Developer/Xcode/DerivedData` | varios GB | Se regenera, **con Xcode cerrado**. Si después sale `Missing package product`, cerrar Xcode y, desde `ios/`: `xcodebuild -resolvePackageDependencies -workspace Runner.xcworkspace -scheme Runner` |
 | `~/Library/Caches/org.swift.swiftpm` | ~600 MB | Se regenera, pero obliga a reclonar los 12 repos de Firebase: el primer build después tarda mucho más |
 | Instantáneas locales de Time Machine | lo que retengan | Retienen el espacio recién liberado y caducan solas en ~24 h; `tmutil deletelocalsnapshots <fecha>` lo adelanta |
 | Archives antiguos | ~215 MB cada uno | **Mover, no borrar**: son los dSYM con los que se simbolizan los crashes de las versiones publicadas. A `otros/archives_ios/` |
@@ -189,7 +192,7 @@ no bajo *Ineligible*.
 
 | Máquina | Qué se hace ahí |
 | --- | --- |
-| **Mac** | Solo iOS: limpieza obligatoria, `./scripts/build_ios.sh`, Archive y Distribute a App Store Connect |
+| **Mac** (Apple silicon, `Mac17,8`) | Solo iOS: limpieza obligatoria, `./scripts/build_ios.sh`, Archive y Distribute a App Store Connect |
 | **Linux** | Solo Android: `flutter build apk --release`, `flutter build appbundle --release`, `adb install` y la subida a Play Console |
 
 Las instrucciones de release de abajo describen **el trabajo de Android**, y por tanto solo
@@ -341,45 +344,21 @@ Revisado el 2026-09-17, con iOS 27 ya publicado (14-sep-2026) y Xcode 27 admitie
 **Compilar con el SDK de iOS 27 no es obligatorio hasta abril de 2027**, pero lo que rompe al
 compilar con él ya está resuelto:
 
-### 🔴 Abril de 2027: ESTA Mac ya no podrá publicar en iOS
+### La Mac de iOS: Apple silicon desde el 2026-12-23
 
-Revisado el 2026-10-07, a raíz del aviso de App Store Connect al publicar la 1.0.33. Desde **abril
-de 2027** se juntan dos requisitos:
+**`Mac17,8` (M5 Pro), macOS Tahoe 26.7.5, Xcode 27.3 (SDK de iOS 27.3).** La 1.0.37+46 fue la primera versión archivada, subida y
+publicada desde ella, el mismo día. Lo que App Store Connect exige desde **abril de 2027**:
 
-1. **Todo lo que se suba tiene que compilarse con el SDK de iOS 27** (Xcode 27 o posterior).
-2. **Capturas del iPhone Duo**, obligatorias para las apps que usen el SDK de **iOS 27.1** o
-   posterior —es decir, en la práctica, para cualquiera que compile con el Xcode de ese momento—.
+1. **Compilar con el SDK de iOS 27** o posterior: hecho.
+2. **Capturas del iPhone Duo**, para las apps que usen el SDK de iOS 27.1 o posterior: pendientes (ver abajo).
 
-**Y esta Mac no puede con ninguno de los dos.** Es una **MacBook Pro 15" de 2018, Intel**
-(`MacBookPro15,1`, `sysctl -n hw.model`):
+**La anterior era una MacBook Pro 15" de 2018, Intel.** No admite Tahoe ni Xcode 27 y se quedó en Sequoia 15 y Xcode 26.3: **no
+vale como respaldo para publicar desde abril de 2027**. Donde este documento cuenta algo de Xcode 26 o de tiempos «en la Intel»,
+es de esa máquina. La migración está en `MIGRAR_A_NUEVA_MAC_2027.md`.
 
-- **Xcode 27 solo instala y corre en Apple silicon**, y pide macOS Tahoe 26.6.
-- **macOS Tahoe no admite la MacBook Pro de 2018**: entre las Intel solo entran la 16" de 2019, la
-  13" de 2020 con cuatro Thunderbolt, el iMac de 2020 y el Mac Pro de 2019. Esta Mac se queda en
-  **macOS Sequoia 15** para siempre.
-
-Hasta abril de 2027 se sigue publicando desde aquí con Xcode 26.3 sin problemas. **Antes de esa
-fecha hace falta una Mac con Apple silicon** (M1 o posterior); sin ella no sale ni una versión más
-de iOS. Esa máquina es la que hará Xcode 27.1, las capturas y las pruebas del Duo.
-
-**El plan de migración, paso a paso, está en `MIGRAR_A_NUEVA_MAC_2027.md`** (2026-11-19): qué preparar
-en esta Mac, cómo instalar la nueva desde cero, el comando `arjipagos`, la firma, Claude Code y la
-verificación completa antes de retirar la Intel.
-
-**Y Flutter también se va de Intel.** Desde la 3.47.7 (2026-10-08), `flutter doctor` avisa en esta
-Mac: *«Flutter is deprecating support for Intel-based Macs. A future version of Flutter will require
-an Apple Silicon Mac to build applications.»* Sin fecha todavía, y puede llegar **antes** de abril de
-2027: el día que una versión de Flutter deje de compilar aquí, **no actualizar Flutter en esta Mac**
-hasta tener la Apple silicon, o la publicación de iOS se corta antes de tiempo. **2026-11-18:
-Flutter 3.50.0 todavía compila en Intel**: en su `flutter_tools` sigue siendo solo el aviso de
-`doctor.dart`, sin ningún bloqueo. **2026-12-04: la Linux pasó a 3.50.1** (solo arreglos; ninguno
-toca Intel ni iOS, revisado con `git log 3.50.0..3.50.1`). **La Mac subió a 3.50.1 el mismo día**
-(`flutter upgrade`): en `flutter_tools` sigue siendo solo el aviso, sin bloqueo, y `flutter pub get`
-deja el `pubspec.lock` intacto. **2026-12-18: la Linux pasó a 3.50.3** (solo arreglos; para iOS, uno
-de accesibilidad en iOS 27 y otro al destruir el motor; en Intel sigue siendo solo el aviso). **A la
-Mac le falta subir a 3.50.3** antes de compilar la 1.0.37. Tienen que ir siempre a la par: el `pubspec.lock` resuelto
-con una versión fija paquetes (`test_api` 0.7.14 con la 3.50) que el `flutter_test` de otra no acepta,
-y un `flutter pub get` en la máquina atrasada lo reescribiría.
+**Flutter va siempre a la par en la Mac y en la Linux: hoy, 3.50.3 en las dos.** El `pubspec.lock` resuelto con una versión fija
+paquetes (`test_api` 0.7.14 con la 3.50) que el `flutter_test` de otra no acepta, y un `flutter pub get` en la máquina atrasada
+lo reescribiría. Flutter avisa de que dejará de compilar en Macs Intel; a esta ya no le afecta.
 
 **El iPhone Duo** (a la venta el 23-oct-2026, con iOS 27; plegable, dos pantallas):
 
@@ -395,9 +374,11 @@ plegar y desplegar.
 
 **Qué toca a esta app:**
 
+- **⚠️ Desde la 1.0.37+46 la app se compila con el SDK 27.3**, así que en el Duo ya no corre en modo compatibilidad: debe
+  ocupar la pantalla interior entera. **No se ha visto nunca en un Duo ni en su simulador**; es lo primero que hay que mirar.
 - **Solo vertical.** `Info.plist` declara solo `UIInterfaceOrientationPortrait`, lleva
   `UIRequiresFullScreen = true` y `main.dart` fija `portraitUp`. En una pantalla casi cuadrada eso
-  puede no bastar; **no cambiarlo hasta tener el SDK 27.1 y el Duo (o su simulador) delante**, porque
+  puede no bastar; **no cambiarlo sin tener el Duo (o su simulador) delante**, porque
   hoy Apple no ha publicado cómo trata esa combinación.
 - **Ancho de ~669 pt** en la pantalla interior, el doble de un iPhone pequeño. **Cubierto desde el
   2026-10-07** por `test/widgets/iphone_duo/pantallas_iphone_duo_test.dart`: Login, Menú, Estados de
@@ -414,36 +395,27 @@ plegar y desplegar.
 | Requisito | Estado |
 | --- | --- |
 | Ciclo de vida **UIScene** (sin él la app **no arranca**, no es un aviso) | Hecho: `UIApplicationSceneManifest` en `Info.plist` y `FlutterImplicitEngineDelegate` en el `AppDelegate` |
-| Flutter con soporte de Xcode 27 | Hecho: 3.47.4 (hoy 3.47.7), que además trae el arreglo de la pantalla blanca al depurar (#189284) |
+| Flutter con soporte de Xcode 27 | Hecho: desde la 3.47.4 (hoy 3.50.3), que además trae el arreglo de la pantalla blanca al depurar (#189284) |
 | Deployment target ≥ 15.0 (por debajo, el build falla con "Target Integrity") | Hecho: 15.0 en el proyecto y forzado en los pods por el `post_install` |
 | Plugins compatibles con escenas | Hecho: `firebase_messaging` 16.7.0, `local_auth_darwin` 2.0.4, `url_launcher_ios` 6.4.2, `webview_flutter_wkwebview` 3.26.1 |
-| `LastUpgradeCheck` / `LastUpgradeVersion` | 2700 (Xcode 27) |
-
-**Xcode 27 pide macOS Tahoe 26.6.** Pero **un iPhone con iOS 27 SÍ se depura desde Xcode 26.3**:
-comprobado el 2026-09-18 en el iPhone 17 Pro Max con iOS 27.0 (24A437). Se daba por imposible y no
-lo es.
+| `LastUpgradeCheck` / `LastUpgradeVersion` | 2700 / 2730 (Xcode 27.3 subió el segundo) |
 
 **La primera vez tarda, y no está colgado.** Al conectar un iPhone con una versión de iOS que la Mac
 no ha visto, Xcode muestra *"Copying shared cache symbols from iPhone…"* y se trae unos **5.7 GB** a
-`~/Library/Developer/Xcode/iOS DeviceSupport/`. En esta Mac, Intel, fue más de una hora **por
+`~/Library/Developer/Xcode/iOS DeviceSupport/`. En la Mac Intel fue más de una hora **por
 cable** (`xcrun devicectl device info details` → `transportType: wired`). El cuello de botella es el
 propio teléfono, no el transporte: quitarle el WiFi o cambiar de cable no lo acelera. Sí ayuda
 tenerlo desbloqueado y sin Modo de bajo consumo. **No desconectar ni cerrar Xcode a medias.** Solo
 pasa una vez por versión de iOS; las carpetas de versiones que ya no lleva ningún aparato se pueden
 borrar (pesan lo mismo cada una).
 
-**La Mac está en macOS 15.8.1 y Xcode 26.3, y el App Store no le ofrece Xcode 27** porque oculta lo
-que el macOS instalado no admite. **No es cuestión de actualizar el sistema**, como se creyó el
-2026-09-18: esta Mac no admite Tahoe y Xcode 27 no corre en Intel. Ver «Abril de 2027» arriba.
+**Si la Mac no reconoce el iPhone** (2026-12-23): mirar primero si sale en `ioreg -p IOUSB`. Si no sale, es el cable, el puerto o
+el permiso de accesorios de la Mac. Si sale pero Xcode no lo lista, falta emparejar: reconectarlo desbloqueado y tocar «Confiar».
+`devicectl list devices` solo consulta; `devicectl device info details` puede iniciar un emparejamiento y dejarlo a medias.
 
-Lo que eso bloquea y lo que no:
+Sobre las pruebas en el iPhone:
 
-- **Nada de lo que se hace hoy.** El botón Run en el iPhone 17 con iOS 27 funciona (ver arriba).
-  Xcode 27 solo hará falta para compilar con el SDK de iOS 27, obligatorio desde abril de 2027.
-- **No bloqueado:** el Archive y la subida. Compilar con el SDK de iOS 26 desde Xcode 26.3 vale
-  hasta abril de 2027, y la app resultante corre bien en iOS 27. El blindaje de
-  `LastUpgradeCheck = 2700` tampoco estorba: el `post_install` del Podfile **solo sube**.
-- **Las cuatro pruebas pendientes no necesitan depurador.** El botón Run ya usa Release y
+- **Las pruebas en el iPhone no necesitan depurador.** El botón Run ya usa Release y
   `AppLogger` solo habla en Debug, así que hoy el iPhone no da ni una línea de la app. Push,
   webview del pago, share sheet y Face ID se comprueban mirando la pantalla: sirve una build por
   **TestFlight**. Lo único que exige `flutter run` es leer los avisos de `AppLogger` del cobro
@@ -681,7 +653,7 @@ falla con cualquier `print`/`debugPrint` en `lib/` fuera de `AppLogger`.
 
 **Flujo de ejecución: solo dispositivo físico (sin simuladores)**
 
-- Decisión del proyecto: NO se usan simuladores (consumen mucho espacio). El botón **Run** de Xcode usa `LaunchAction buildConfiguration = "Release"`, que instala en el iPhone físico un build AOT **autónomo** que sobrevive cerrar/reabrir la app.
+- Decisión del proyecto: NO se usan simuladores (consumen mucho espacio). **Única excepción: el del iPhone Duo**, para sus capturas y para ver la app en él. El botón **Run** de Xcode usa `LaunchAction buildConfiguration = "Release"`, que instala en el iPhone físico un build AOT **autónomo** que sobrevive cerrar/reabrir la app.
 - Un build **Debug** en dispositivo físico es "tethered-only" (JIT): funciona conectado a la Mac pero **crashea al cerrarlo y reabrirlo suelto**. Por eso NO se usa Debug para correr en dispositivo.
 - Las configs `Release` y `Profile` tienen `SUPPORTED_PLATFORMS = iphoneos` (solo dispositivo). Con `LaunchAction = Release`, Xcode no ofrece simuladores — es intencional.
 - Si algún día se necesita el simulador o hot reload: usar `flutter run` (fuerza Debug) o cambiar temporalmente `LaunchAction` a `Debug` en **Edit Scheme**, pero NO commitear ese cambio (el valor versionado debe seguir en `Release`).

@@ -1,5 +1,9 @@
 # Migrar a la nueva Mac (Apple silicon) — plan completo
 
+> **Migración completada el 2026-12-23**, con una `Mac17,8` (M5 Pro), macOS 26.7.5 y Xcode 27.3. La 1.0.37+46 se archivó, se subió
+> y se publicó desde ella. **Falta solo retirar la Intel (§13.3), y no se puede borrar aún:** sus Archives 2026-10-01, 2026-10-07,
+> 2026-10-08 y 2026-11-19 no están en `otros/archives_ios/`. Lo que sigue es el plan tal como se escribió.
+
 > Escrito el 2026-11-19, con la MacBook Pro 15" de 2018 (Intel, `MacBookPro15,1`, macOS 15.8.3,
 > Xcode 26.3) todavía en servicio. Inventario sacado de la máquina real, no de memoria.
 >
