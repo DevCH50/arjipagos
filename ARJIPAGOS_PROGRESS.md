@@ -14,6 +14,19 @@ el 2026-09-28. **Llaves de producción puestas** (confirmado por Carlos el 2026-
 el `.env` del backend). Ese día los conceptos del EF2 ya llegaban a un tutor normal en el Oppo. Falta
 ver el primer cobro real de producción por OpenPay desde la app.
 
+### 2026-12-23 — 1.0.37+47 solo para Play (Linux)
+
+Play rechazó el AAB del 22-dic: «El código de versión 46 ya se ha usado». El 46 que tiene Play es el del
+18-dic, **sin «Solo caja»**: no publicarlo ni añadirlo desde la biblioteca. Un código gastado no se recupera.
+
+- `pubspec.yaml` pasa a **1.0.37+47**, sin más cambios de código. En iOS sigue la
+  1.0.37+46: no hay que rehacerla, cada tienda lleva su cuenta. La siguiente es la **1.0.38+48** en las dos.
+- **AAB (64.6 MB) y APK (65.0 MB) del 2026-12-23, 12:29**, con versión, firma y dex de edge-to-edge
+  comprobados. No se instalaron en ningún teléfono.
+- **Falta:** subir ese AAB a Play. El Archive de iOS se hizo con el repo en `78301e8` o posterior, así que ya
+  lleva «Solo caja»; la App Store pública aún mostraba la 1.0.36 ese día. No subir `version_minima` hasta ver
+  la 1.0.37 en las dos tiendas.
+
 ### 2026-12-23 — Mac nueva (Apple silicon): 1.0.37+46 subida a App Store Connect
 
 `Mac17,8` (M5 Pro), macOS 26.7.5, Xcode 27.3. Se sigue `MIGRAR_A_NUEVA_MAC_2027.md`. **Hecho, pasos 1 a 14
@@ -35,6 +48,7 @@ de la §11:**
 
 **Falta:** instalarla desde TestFlight y confirmar push tocado con la app cerrada del todo, ticket PDF, Face ID, «Solo caja» e
 imágenes en los avisos; después, mandarla a revisión. Con la subida hecha ya se puede pasar a la §13 (retirar la Intel).
+
 
 ### 2026-12-22 — «Solo caja», revisión antes de Adquira e imágenes en avisos (Linux)
 
