@@ -230,29 +230,32 @@ haga falta**, desde ese directorio, sin preguntar.
 
 **Cuando el usuario diga:** "nueva versión", "release", "sube versión", "build release", "genera APK"
 
-**Ejecutar estos comandos en paralelo:**
+**Ejecutar estos comandos UNO DESPUÉS DEL OTRO, nunca a la vez:**
 
 ```bash
-# 1. Build APK (en paralelo)
-flutter build apk --release
-
-# 2. Build App Bundle (en paralelo)
+# 1. App Bundle
 flutter build appbundle --release
+
+# 2. APK, solo cuando haya terminado el anterior
+flutter build apk --release
 ```
 
-**Si uno de los dos acaba en `BUILD FAILED`, relanzarlo solo antes de buscar la causa.** Los dos
-Gradle comparten `build/` y a veces chocan. Pasó el 2026-09-17 con la 1.0.31+40: el
-`assembleRelease` falló en paralelo y compiló a la primera cuando se lanzó solo. Si solo tampoco
-compila, entonces sí es un fallo de verdad.
+**Compilar los dos a la vez rompe el binario sin avisar.** Los dos Gradle comparten `build/` y se pisan.
+El 2026-09-17 (1.0.31+40) uno acabó en `BUILD FAILED`; el 2026-12-23 (1.0.38+48) fue peor: los dos
+terminaron con «✓ Built» y `armeabi-v7a/libapp.so` quedó **cortada a la mitad**, así que la app no habría
+abierto en un teléfono de 32 bits. Ni los tests ni el dex lo ven. Volver a compilar no lo arregla —Gradle
+reutiliza el archivo dañado—: hace falta `flutter clean`.
 
 **Después de los builds, verificar el binario — OBLIGATORIO antes de subir a Play:**
 
 ```bash
-./scripts/verificar_edge_to_edge_dex.sh   # revisa el APK y el AAB de build/
+./scripts/verificar_edge_to_edge_dex.sh       # aviso de APIs obsoletas de Play
+./scripts/verificar_bibliotecas_nativas.sh    # bibliotecas enteras en las 3 arquitecturas
 ```
 
-Si falla, **no se sube**: Play daría el aviso de APIs obsoletas de edge-to-edge (ver «Y el aviso
-hermano» en la sección de edge-to-edge).
+Los dos revisan el APK y el AAB de `build/`, y `release.sh` los ejecuta solo. Si uno falla, **no se sube**:
+el primero, por el aviso de edge-to-edge (ver «Y el aviso hermano»); el segundo, porque la app no abriría
+en parte de los teléfonos.
 
 **Después de los builds: PREGUNTAR antes de instalar en el dispositivo.**
 
@@ -356,7 +359,8 @@ publicada desde ella, el mismo día. Lo que App Store Connect exige desde **abri
 vale como respaldo para publicar desde abril de 2027**. Donde este documento cuenta algo de Xcode 26 o de tiempos «en la Intel»,
 es de esa máquina. La migración está en `MIGRAR_A_NUEVA_MAC_2027.md`.
 
-**Flutter va siempre a la par en la Mac y en la Linux: hoy, 3.50.3 en las dos.** El `pubspec.lock` resuelto con una versión fija
+**Flutter va siempre a la par en la Mac y en la Linux.** La Linux pasó a **3.50.4** el 2026-12-23 (solo arreglos; ninguno de iOS)
+y **a la Mac le falta subir** desde la 3.50.3 antes de compilar la 1.0.38. El `pubspec.lock` resuelto con una versión fija
 paquetes (`test_api` 0.7.14 con la 3.50) que el `flutter_test` de otra no acepta, y un `flutter pub get` en la máquina atrasada
 lo reescribiría. Flutter avisa de que dejará de compilar en Macs Intel; a esta ya no le afecta.
 
@@ -444,7 +448,7 @@ la interfaz de Flutter la pinta la app y no cambia.
 verdad.** Encargo de Carlos del 2026-09-17; no hace falta que lo vuelva a pedir. Hoy el SDK no
 tiene ninguna clase de ese estilo y `cupertino_ui` sigue reproduciendo el iOS anterior.
 
-**Revisado el 2026-09-24 con Flutter 3.47.4, el 2026-09-28 con 3.47.5 y el 2026-10-06 y 2026-10-07 con 3.47.6 y el 2026-10-08 con 3.47.7 y el 2026-10-26 con 3.47.8 y el 2026-11-18 con 3.50.0 y el 2026-12-04 con 3.50.1 y el 2026-12-18 con 3.50.3: sigue sin haberlo, y hay fecha.** Comprobado contra el
+**Revisado el 2026-09-24 con Flutter 3.47.4, el 2026-09-28 con 3.47.5 y el 2026-10-06 y 2026-10-07 con 3.47.6 y el 2026-10-08 con 3.47.7 y el 2026-10-26 con 3.47.8 y el 2026-11-18 con 3.50.0 y el 2026-12-04 con 3.50.1 y el 2026-12-18 con 3.50.3 y el 2026-12-23 con 3.50.4: sigue sin haberlo, y hay fecha.** Comprobado contra el
 SDK instalado, no contra un artículo:
 `grep -rliE "liquidglass|liquid_glass" $FLUTTER/packages/flutter/lib/` **no devuelve nada**, y en
 `$FLUTTER/packages/` no hay ningún `cupertino` suelto. El equipo de Flutter declaró en el issue
@@ -466,6 +470,7 @@ solo arreglos (`CupertinoMagnifier`, `CupertinoPicker`); su changelog no mencion
 **2026-12-04:** Flutter 3.50.1 y `cupertino_ui` sigue en 1.1.7, sin novedades.
 **2026-12-18:** Flutter 3.50.3 y `cupertino_ui` 1.1.8, solo arreglos
 (`CupertinoNavigationBarBackButton`, `CupertinoTextSelectionToolbar`); nada de Liquid Glass.
+**2026-12-23:** Flutter 3.50.4 y `cupertino_ui` sigue en 1.1.8, sin novedades.
 
 Lo que hay en pub.dev —`cupertino_liquid_glass`, `liquid_glass_widgets`, `cupertino_native`— es o
 bien una imitación con `BackdropFilter`/shaders, o bien *platform views* nativas. Lo primero es la
@@ -1456,7 +1461,7 @@ ya salió la versión migrada**, antes de que Flutter lo convierta en error. **2
 3.47.8:** el aviso sigue con los tres; `firebase_core` 5.x no menciona Built-in Kotlin y es un salto
 mayor (Firebase BoM 35 / iOS SDK 13), así que no cuenta como «la versión migrada».
 **2026-12-18, Flutter 3.50.3:** el aviso ya solo nombra a `firebase_core` e `in_app_review`; `pdfx`
-2.11.1 ya no sale.
+2.11.1 ya no sale. **2026-12-23, 3.50.4:** igual.
 
 ## Reglas del código
 

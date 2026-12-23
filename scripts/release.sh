@@ -111,6 +111,13 @@ else
     ./scripts/verificar_edge_to_edge_dex.sh "$APK_PATH"
 fi
 
+# Verificar que ninguna biblioteca nativa quedó cortada (pasó en la 1.0.38+48).
+echo -e "\n${YELLOW}► Verificando las bibliotecas nativas...${NC}"
+./scripts/verificar_bibliotecas_nativas.sh "$APK_PATH"
+if [ "$BUNDLE" = true ]; then
+    ./scripts/verificar_bibliotecas_nativas.sh "$AAB_PATH"
+fi
+
 # Instalar en dispositivo si se solicitó
 if [ "$INSTALL" = true ]; then
     echo -e "\n${YELLOW}► Instalando en dispositivo...${NC}"

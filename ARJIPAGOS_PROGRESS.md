@@ -14,6 +14,32 @@ el 2026-09-28. **Llaves de producción puestas** (confirmado por Carlos el 2026-
 el `.env` del backend). Ese día los conceptos del EF2 ya llegaban a un tutor normal en el Oppo. Falta
 ver el primer cobro real de producción por OpenPay desde la app.
 
+### 2026-12-23 — 1.0.38+48: Flutter 3.50.4 y un binario cortado que se paró a tiempo (Linux)
+
+Misma versión para las dos tiendas, SIN publicar. Carlos ya había publicado la 1.0.37+46 en Apple y subido la
+1.0.37+47 a Play (en la ficha pública aún no se veía ninguna de las dos).
+
+- **Flutter 3.50.4** (solo arreglos; uno, de memoria gráfica en Android con una vista web debajo). De los
+  paquetes solo subieron `archive` 4.8.0 e `image` 4.14.0, que son de desarrollo. Los saltos mayores
+  bloqueados en CLAUDE.md no se tocaron. El código de la app no cambia.
+- **1331 tests en verde** antes y después de actualizar; análisis sin errores ni warnings (147 `info`);
+  `build_runner` sin cambios.
+- **⚠️ Compilar el APK y el AAB a la vez cortó `armeabi-v7a/libapp.so` a la mitad**, con los dos builds en
+  «✓ Built». En un teléfono de 32 bits la app no habría abierto. Lo delató que el APK pesaba 1.6 MB menos.
+  Se arregló con `flutter clean` y compilando de uno en uno. Desde hoy: `CLAUDE.md` manda compilar uno
+  después del otro, y `scripts/verificar_bibliotecas_nativas.sh` (lo lanza `release.sh`) lo detecta: probado
+  con los dos binarios dañados y con el sano del 22-dic. El +47 de Play se compiló también en paralelo, pero
+  su APK medía exactamente lo mismo que el sano, así que no parece afectado.
+- **Binarios buenos: AAB (64.6 MB) y APK (65.0 MB) del 2026-12-23, 13:05**, con versión, firma, dex y
+  bibliotecas comprobados.
+- **Android 7 (emulador), release contra Producción con CATutorP533:** actualización encima de la 1.0.37,
+  login, menú, Pagos Pendientes, selección, carrito, Otros pagos, Pagos Realizados, ticket PDF, Facturas,
+  Notificaciones, Configuraciones, cierre de sesión y login vacío. Sin errores. No se pulsó «Pagar».
+- **Sin probar:** Galaxy (lleva la versión de Play: hay que desinstalarla y perder la sesión, falta que lo
+  autorice Carlos), Oppo (no estaba en la red), iPhone y ninguna pasarela.
+- **Falta:** en la Mac, `git pull`, Flutter 3.50.4, limpieza y Archive de la 1.0.38+48. En Play, subir el AAB
+  **después** de que se publique la +47.
+
 ### 2026-12-23 — 1.0.37+47 solo para Play (Linux)
 
 Play rechazó el AAB del 22-dic: «El código de versión 46 ya se ha usado». El 46 que tiene Play es el del
