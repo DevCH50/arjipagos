@@ -5718,6 +5718,13 @@ Archive subido a App Store Connect sin incidencias.
 
 ## Próximas tareas
 
+- **Liquid Glass (2026-12-23):** plan en `PLAN_LIQUID_GLASS.md`, sin implementar. **No ejecutar ninguna fase hasta que Carlos lo
+  pida.** Las fases 1 (`material_ui`) y 2 (capa propia de componentes) no dependen de nadie; la 4 espera a `cupertino_ui`. Faltan
+  tres decisiones de Carlos (§7 del plan)
+- **`cupertino_ui` (Cupertino oficial, fuera del SDK):** revisar su changelog en cada actualización de Flutter. El 2026-12-23 va por
+  la 1.1.8 (7-dic), sin Liquid Glass. Cuando una versión lo publique, avisar a Carlos: desbloquea la fase 4 del plan
+- **iPhone Duo:** ver la app en su simulador y sacar las capturas, antes del Archive de la 1.0.38+48
+- **Mac Intel:** copiar sus Archives de octubre y noviembre a `otros/archives_ios/` antes de borrarla
 - **Contraste en oscuro:** el importe de la fila seleccionada en Estados de Cuenta queda
   apagado frente a las no seleccionadas (ver sesión 2026-08-23 (d))
 - Página de Facturas

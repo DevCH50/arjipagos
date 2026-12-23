@@ -474,6 +474,7 @@ solo arreglos (`CupertinoMagnifier`, `CupertinoPicker`); su changelog no mencion
 `flutter/packages` tienen una rama `liquid_glass` y en diciembre pasaron a `main` los shaders, `ProgressiveBlur` y un
 `StyleVariant` interno (PR 13971, 13992, 13731, 14092). Sin fecha. Seguirlo en los issues 197365 y 196170 de `flutter/flutter`.
 Usarlo exigirá añadir `cupertino_ui`; la app es Material 3, así que no cambiará sola.
+**El plan de migración está en `PLAN_LIQUID_GLASS.md`**: leerlo antes de proponer o tocar nada de esto.
 
 Lo que hay en pub.dev —`cupertino_liquid_glass`, `liquid_glass_widgets`, `cupertino_native`— es o
 bien una imitación con `BackdropFilter`/shaders, o bien *platform views* nativas. Lo primero es la
