@@ -41,6 +41,10 @@ echo -e "\n${BLUE}► Versión: $CURRENT_VERSION${NC}"
 echo -e "\n${YELLOW}► Construyendo iOS release...${NC}"
 flutter build ios --release "$@"
 
+# `flutter build` devuelve los enlaces de los plugins a ~/.pub-cache; sin esto, los
+# avisos volverían al abrir Xcode para el Archive.
+"$PROJECT_DIR/scripts/silenciar_avisos_plugins.sh"
+
 # Las versiones antiguas de Flutter bajaban estos dos valores a 1510 en cada
 # build, porque no reconocían el Xcode instalado. Flutter 3.47 ya NO lo hace: su
 # migración se salta cualquier valor igual o superior a 1510 (comprobado en
@@ -57,12 +61,13 @@ sed -i '' "s/LastUpgradeCheck = 1510/LastUpgradeCheck = $TARGET_VERSION/g" "$PBX
 sed -i '' "s/LastUpgradeVersion = \"1510\"/LastUpgradeVersion = \"$TARGET_VERSION\"/g" "$XCSCHEME"
 
 # Verificar que los valores quedaron correctos
-CHECK=$(grep -m1 "LastUpgradeCheck" "$PBXPROJ" | tr -d ' \t')
-SCHEME=$(grep -m1 "LastUpgradeVersion" "$XCSCHEME" | tr -d ' \t')
+# Es un SUELO, como en el Podfile: Xcode puede haberlo subido (la 27.3 escribe 2730).
+CHECK=$(grep -m1 "LastUpgradeCheck" "$PBXPROJ" | tr -dc '0-9')
+SCHEME=$(grep -m1 "LastUpgradeVersion" "$XCSCHEME" | tr -dc '0-9')
 
-if [[ "$CHECK" == *"$TARGET_VERSION"* ]] && [[ "$SCHEME" == *"$TARGET_VERSION"* ]]; then
-    echo -e "${GREEN}  ✓ LastUpgradeCheck = $TARGET_VERSION${NC}"
-    echo -e "${GREEN}  ✓ LastUpgradeVersion = \"$TARGET_VERSION\"${NC}"
+if [ "${CHECK:-0}" -ge "$TARGET_VERSION" ] && [ "${SCHEME:-0}" -ge "$TARGET_VERSION" ]; then
+    echo -e "${GREEN}  ✓ LastUpgradeCheck = $CHECK${NC}"
+    echo -e "${GREEN}  ✓ LastUpgradeVersion = $SCHEME${NC}"
 else
     echo -e "${RED}  ✗ No se pudo restaurar los valores. Verifica manualmente.${NC}"
     exit 1

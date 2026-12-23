@@ -199,4 +199,10 @@ post_install do |installer|
       puts "✔ FlutterGeneratedPluginSwiftPackage forzado a iOS 15.0"
     end
   end
+
+  # --- Avisos de los plugins que van por Swift Package Manager ---
+  # Los GCC_WARN_INHIBIT_ALL_WARNINGS de arriba solo valen para pods. Si falla no se
+  # detiene la instalación: volverían los avisos, nada más.
+  silenciar = File.join(__dir__, '..', 'scripts', 'silenciar_avisos_plugins.sh')
+  puts '⚠ No se pudieron silenciar los avisos de los plugins' unless system('/bin/bash', silenciar)
 end

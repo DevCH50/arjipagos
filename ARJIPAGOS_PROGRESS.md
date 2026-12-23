@@ -14,6 +14,28 @@ el 2026-09-28. **Llaves de producción puestas** (confirmado por Carlos el 2026-
 el `.env` del backend). Ese día los conceptos del EF2 ya llegaban a un tutor normal en el Oppo. Falta
 ver el primer cobro real de producción por OpenPay desde la app.
 
+### 2026-12-23 — Mac nueva (Apple silicon): 1.0.37+46 subida a App Store Connect
+
+`Mac17,8` (M5 Pro), macOS 26.7.5, Xcode 27.3. Se sigue `MIGRAR_A_NUEVA_MAC_2027.md`. **Hecho, pasos 1 a 14
+de la §11:**
+
+- Homebrew, CocoaPods 1.17.0 (de ahí el cambio de `ios/Podfile.lock`), git, SSH con GitHub y acceso total
+  al disco para Terminal.
+- Repo al día hasta `78301e8` (1.0.37+46) y Flutter **3.50.3**, como la Linux. `pubspec.lock` sin cambios.
+- Certificados de firma instalados y válidos.
+- Análisis sin errores ni warnings (147 `info`, los de `material.dart`) y **1330 tests en verde**.
+- `build_ios.sh` correcto: 1.0.37+46 firmada, con el SDK de iOS 27.3.
+- iPhone 17 Pro Max (iOS 27.2.1) emparejado; la app abre con el botón Run.
+- Avisos de cuatro plugins apagados con `scripts/silenciar_avisos_plugins.sh` (0 avisos suyos en una compilación limpia de
+  prueba). `build_ios.sh` acepta ya un `LastUpgradeVersion` mayor que 2700: Xcode 27.3 escribe 2730 y lo daba por error.
+- `UIViewControllerBasedStatusBarAppearance` a `true`: iOS 27 ignora la API antigua de la barra de estado. Carlos la vio
+  bien en el iPhone.
+
+- **Archive y subida a App Store Connect hechos por Carlos desde esta Mac** (1.0.37+46, SDK de iOS 27.3).
+
+**Falta:** instalarla desde TestFlight y confirmar push tocado con la app cerrada del todo, ticket PDF, Face ID, «Solo caja» e
+imágenes en los avisos; después, mandarla a revisión. Con la subida hecha ya se puede pasar a la §13 (retirar la Intel).
+
 ### 2026-12-22 — «Solo caja», revisión antes de Adquira e imágenes en avisos (Linux)
 
 Encargo del backend `ENCARGO_SOLO_CAJA_Y_AVISOS.md`. Va **dentro de la 1.0.37+46**, que seguía sin

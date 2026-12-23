@@ -66,7 +66,7 @@
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
-	<false/>
+	<true/>
 	<!-- Descripción requerida por App Store para el uso de notificaciones push -->
 	<key>NSUserNotificationUsageDescription</key>
 	<string>ArjiPagos te enviará notificaciones cuando tu estado de cuenta sea actualizado.</string>

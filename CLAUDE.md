@@ -641,6 +641,7 @@ en `lib/`, `ios/Runner/` ni en los Pods — se comprueba con `grep -rI` antes de
 | `UAFCommonUtilities copyBootSessionUUID … Operation not permitted` y tandas de `UAFAssetSetConsistencyToken … com.apple.linguisticdata` | El teclado cargando sus datos lingüísticos (predicción, autocorrección). Pide el UUID de arranque del kernel, el sandbox se lo niega y sigue con uno vacío. Sale al abrir el primer teclado |
 | `RTIInputSystemClient … textSuggestionsChanged: Can only set suggestions for an active session` / `performInputOperation … UIEmojiSearchOperations` | De la familia de `dismissAutoFillPanel`: el teclado mandando sugerencias o la búsqueda de emoji a una sesión de texto que Flutter ya cerró |
 | `Failed to terminate process: Error Domain=com.apple.extensionKit.errorDomain Code=18` con `RBSRequestErrorDomain Code=3` dentro | La misma de `No such process found`, envuelta por ExtensionKit: WebKit cerrando un `WebContent` que ya había salido |
+| `Reported frame time is older than the last one; clamping` | El motor de Flutter corrigiendo microsegundos entre dos cuadros. Visto el 2026-12-23 con la 1.0.37+46 |
 | `Message from debugger: killed` | **No es un crash.** Es el depurador terminando el proceso: sale al pulsar Stop en Xcode o al relanzar. Un crash de verdad trae otra firma —una señal (`EXC_BAD_ACCESS`, `SIGABRT`) o una línea `Fatal error:`— y ninguna de las dos aparece aquí |
 
 **Con el botón Run no sale NI UNA línea de la app, y es lo esperado**
@@ -691,6 +692,24 @@ falla con cualquier `print`/`debugPrint` en `lib/` fuera de `AppLogger`.
 - Causa: el proyecto usa Swift Package Manager. Flutter regenera `ios/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage/Package.swift` con el default `.iOS("13.0")` en cada `flutter pub get` / `flutter clean`, pero Firebase exige 15.0. La corrección de Flutter (`updateMinimumDeployment`) solo se aplica en `flutter build ios` por CLI, NO al compilar desde Xcode.
 - Solución permanente (automática): el `post_install` del `Podfile` fuerza la plataforma a `.iOS("15.0")` en cada `pod install`. Como `pod install` es parte del flujo manual (`flutter clean && flutter pub get && pod install`) y de todo `flutter build`, la corrección es automática.
 - NO borrar ese bloque del Podfile. Si el error reaparece, correr `pod install` desde `ios/` y verificar que `Package.swift` quede en `.iOS("15.0")`. NO editar el `Package.swift` a mano (es efímero y se regenera).
+
+**`UIViewControllerBasedStatusBarAppearance` va en `true` — no devolverlo a `false`**
+
+Con `false`, Flutter usa `setStatusBarStyle`, que iOS 27 ignora al compilar con su SDK (`… is a no-op on 27.0 and later` en la
+consola): la app deja de decidir el color de la hora y la batería. Desde el 2026-12-23. Test:
+`test/unit/ios_barra_de_estado_test.dart`.
+
+**Avisos amarillos de los plugins: los apaga `scripts/silenciar_avisos_plugins.sh`**
+
+- `firebase_messaging`, `flutter_local_notifications`, `in_app_review` y `open_filex` van por Swift Package Manager, y ahí no
+  llegan los `GCC_WARN_INHIBIT_ALL_WARNINGS` del Podfile. El script los compila desde una copia en
+  `ios/Flutter/ephemeral/PluginsSilenciados/` con los avisos apagados; ni su código ni `~/.pub-cache` cambian.
+- Lo lanzan solos `pod install` y `build_ios.sh`. **Si los avisos vuelven**, es que algo rehízo los enlaces:
+  cerrar Xcode y ejecutar el script.
+- **En la Mac, `flutter test` y `flutter analyze` van con `--no-pub`**: sin él hacen un `pub get` por dentro y los avisos
+  vuelven (comprobado el 2026-12-23). Quitar `--no-pub` solo tras cambiar dependencias, y ejecutar el script después.
+- **Tapa también uno real:** `firebase_messaging` 16.7.1 declara `scene:willConnectToSession:options:` como `void` y Flutter
+  espera un `BOOL`. Al actualizarlo, quitarlo de la lista del script y mirar si ya está corregido.
 
 **Nota: `LastUpgradeCheck` / `LastUpgradeVersion` ya no los degrada Flutter**
 
