@@ -37,7 +37,8 @@ Misma versión para las dos tiendas, SIN publicar. Carlos ya había publicado la
   Notificaciones, Configuraciones, cierre de sesión y login vacío. Sin errores. No se pulsó «Pagar».
 - **Sin probar:** Galaxy (lleva la versión de Play: hay que desinstalarla y perder la sesión, falta que lo
   autorice Carlos), Oppo (no estaba en la red), iPhone y ninguna pasarela.
-- **Falta:** en la Mac, `git pull`, Flutter 3.50.4, limpieza y Archive de la 1.0.38+48. En Play, subir el AAB
+- **Mac al día el mismo 2026-12-23:** `git pull`, Flutter 3.50.4 y `pod install`.
+- **Falta:** en la Mac, limpieza y Archive de la 1.0.38+48. En Play, subir el AAB
   **después** de que se publique la +47.
 
 ### 2026-12-23 — 1.0.37+47 solo para Play (Linux)

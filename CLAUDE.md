@@ -359,8 +359,8 @@ publicada desde ella, el mismo día. Lo que App Store Connect exige desde **abri
 vale como respaldo para publicar desde abril de 2027**. Donde este documento cuenta algo de Xcode 26 o de tiempos «en la Intel»,
 es de esa máquina. La migración está en `MIGRAR_A_NUEVA_MAC_2027.md`.
 
-**Flutter va siempre a la par en la Mac y en la Linux.** La Linux pasó a **3.50.4** el 2026-12-23 (solo arreglos; ninguno de iOS)
-y **a la Mac le falta subir** desde la 3.50.3 antes de compilar la 1.0.38. El `pubspec.lock` resuelto con una versión fija
+**Flutter va siempre a la par en la Mac y en la Linux.** Hoy, **3.50.4 en las dos**, desde el
+2026-12-23 (solo arreglos; ninguno de iOS). El `pubspec.lock` resuelto con una versión fija
 paquetes (`test_api` 0.7.14 con la 3.50) que el `flutter_test` de otra no acepta, y un `flutter pub get` en la máquina atrasada
 lo reescribiría. Flutter avisa de que dejará de compilar en Macs Intel; a esta ya no le afecta.
 
@@ -399,7 +399,7 @@ plegar y desplegar.
 | Requisito | Estado |
 | --- | --- |
 | Ciclo de vida **UIScene** (sin él la app **no arranca**, no es un aviso) | Hecho: `UIApplicationSceneManifest` en `Info.plist` y `FlutterImplicitEngineDelegate` en el `AppDelegate` |
-| Flutter con soporte de Xcode 27 | Hecho: desde la 3.47.4 (hoy 3.50.3), que además trae el arreglo de la pantalla blanca al depurar (#189284) |
+| Flutter con soporte de Xcode 27 | Hecho: desde la 3.47.4 (hoy 3.50.4), que además trae el arreglo de la pantalla blanca al depurar (#189284) |
 | Deployment target ≥ 15.0 (por debajo, el build falla con "Target Integrity") | Hecho: 15.0 en el proyecto y forzado en los pods por el `post_install` |
 | Plugins compatibles con escenas | Hecho: `firebase_messaging` 16.7.0, `local_auth_darwin` 2.0.4, `url_launcher_ios` 6.4.2, `webview_flutter_wkwebview` 3.26.1 |
 | `LastUpgradeCheck` / `LastUpgradeVersion` | 2700 / 2730 (Xcode 27.3 subió el segundo) |
@@ -470,7 +470,10 @@ solo arreglos (`CupertinoMagnifier`, `CupertinoPicker`); su changelog no mencion
 **2026-12-04:** Flutter 3.50.1 y `cupertino_ui` sigue en 1.1.7, sin novedades.
 **2026-12-18:** Flutter 3.50.3 y `cupertino_ui` 1.1.8, solo arreglos
 (`CupertinoNavigationBarBackButton`, `CupertinoTextSelectionToolbar`); nada de Liquid Glass.
-**2026-12-23:** Flutter 3.50.4 y `cupertino_ui` sigue en 1.1.8, sin novedades.
+**2026-12-23:** Flutter 3.50.4 y `cupertino_ui` 1.1.8, sin Liquid Glass en lo publicado. **Pero ya se está haciendo:** en
+`flutter/packages` tienen una rama `liquid_glass` y en diciembre pasaron a `main` los shaders, `ProgressiveBlur` y un
+`StyleVariant` interno (PR 13971, 13992, 13731, 14092). Sin fecha. Seguirlo en los issues 197365 y 196170 de `flutter/flutter`.
+Usarlo exigirá añadir `cupertino_ui`; la app es Material 3, así que no cambiará sola.
 
 Lo que hay en pub.dev —`cupertino_liquid_glass`, `liquid_glass_widgets`, `cupertino_native`— es o
 bien una imitación con `BackdropFilter`/shaders, o bien *platform views* nativas. Lo primero es la
