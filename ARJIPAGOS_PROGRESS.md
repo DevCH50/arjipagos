@@ -14,6 +14,18 @@ el 2026-09-28. **Llaves de producción puestas** (confirmado por Carlos el 2026-
 el `.env` del backend). Ese día los conceptos del EF2 ya llegaban a un tutor normal en el Oppo. Falta
 ver el primer cobro real de producción por OpenPay desde la app.
 
+### 2026-12-24 — Revisión completa antes de publicar la 1.0.38+48 (Linux)
+
+- **Carlos confirma que la 1.0.37+47 ya está publicada en Play:** la 1.0.38+48 ya se puede subir.
+- Bajados los dos commits de la Mac (solo configuración de iOS y documentación).
+- **1331 tests en verde**; análisis sin errores ni warnings (147 `info`, todos por `material.dart`).
+- **Nada que actualizar:** Flutter 3.50.4 es el último estable, `flutter pub upgrade` y `build_runner` no
+  cambian nada. Solo quedan saltos mayores: los bloqueados en CLAUDE.md y Firebase 5 / Messaging 17, que
+  hay que probar en el iPhone y no van dentro de un release.
+- **iOS, solo lo revisable desde la Linux:** icono sin huérfanos ni fantasmas, `Info.plist`, scheme y
+  `LastUpgradeCheck` coherentes, sintaxis del Podfile y de `build_ios.sh`. **No se compiló ni se probó en
+  iPhone:** eso es de la Mac.
+
 ### 2026-12-24 — El mismo aviso, ahora en Runner.xcodeproj (Mac)
 
 - `project.pbxproj` seguía en `LastUpgradeCheck = 2700` con Xcode 27.3 (2730); el scheme ya estaba en 2730.

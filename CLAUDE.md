@@ -1420,8 +1420,8 @@ los dos y los 1197 tests siguen en verde. Donde arriba se habla de «AGP 9.0.1»
 entonces.
 
 **Flutter 3.50 depreca `package:flutter/material.dart`.** Desde el 2026-11-18 `flutter analyze` da
-**136 avisos `info`**, todos el mismo: *«'package:flutter/material.dart' is deprecated… Use
-package:material_ui/material_ui.dart instead»* (106 en `lib/`, 30 en `test/`). **No rompe nada**:
+**avisos `info`** (147 el 2026-12-24), todos el mismo: *«'package:flutter/material.dart' is deprecated… Use
+package:material_ui/material_ui.dart instead»* (111 en `lib/`, 36 en `test/`). **No rompe nada**:
 compila, los 1197 tests pasan y `release.sh` analiza con `--no-fatal-infos`. Migrar supone añadir
 `material_ui` como dependencia y cambiar ese import en todos los archivos: es una tarea aparte, que
 decide Carlos y se prueba en Android y en el iPhone, nunca dentro de un release. Cuando se haga, es
