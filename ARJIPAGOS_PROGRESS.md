@@ -26,6 +26,18 @@ ver el primer cobro real de producción por OpenPay desde la app.
   `LastUpgradeCheck` coherentes, sintaxis del Podfile y de `build_ios.sh`. **No se compiló ni se probó en
   iPhone:** eso es de la Mac.
 
+- **AAB (64.6 MB) y APK (65.0 MB) compilados de uno en uno.** Gradle no vio cambios de código y conservó los
+  del 23-dic 13:05. Comprobados otra vez: versión, firma, dex de edge-to-edge y bibliotecas nativas.
+- **Corregido: cuatro scripts estaban en git sin permiso de ejecución** (`verificar_bibliotecas_nativas.sh`,
+  `verificar_edge_to_edge_dex.sh`, `silenciar_avisos_plugins.sh`, `preparar_nueva_mac.sh`). `release.sh` y
+  `build_ios.sh` los llaman directamente y se habrían parado con «permiso denegado». `core.fileMode` está en
+  `false` en la Linux y por eso git no lo avisaba: al crear un script, `git update-index --chmod=+x`.
+- **Android 7 (emulador), APK release contra Producción con CATutorP533, sin errores:** login vacío y normal,
+  menú, los dos emisores, orden de pago, carrito, ticket PDF, Pagos Realizados, Facturas, Notificaciones,
+  Configuraciones, sesión al reabrir y cierre de sesión. No se pulsó «Pagar».
+- **Sin probar:** Galaxy (conectado, pero lleva la 1.0.37+47 de Play: hay que desinstalarla o usar la prueba
+  interna), Oppo (no estaba en la red), iPhone y las pasarelas.
+
 ### 2026-12-24 — El mismo aviso, ahora en Runner.xcodeproj (Mac)
 
 - `project.pbxproj` seguía en `LastUpgradeCheck = 2700` con Xcode 27.3 (2730); el scheme ya estaba en 2730.
