@@ -14,6 +14,13 @@ el 2026-09-28. **Llaves de producción puestas** (confirmado por Carlos el 2026-
 el `.env` del backend). Ese día los conceptos del EF2 ya llegaban a un tutor normal en el Oppo. Falta
 ver el primer cobro real de producción por OpenPay desde la app.
 
+### 2026-12-23 — Aviso «Update to recommended settings» de Pods.xcodeproj (Mac)
+
+- CocoaPods 1.17.0 genera `Pods.xcodeproj` con `LastUpgradeCheck = 1600` y el Podfile solo subía el del
+  Runner. Ahora el `post_install` sube también el de Pods a `LAST_UPGRADE_MINIMO`.
+- Al proyecto ya generado se le puso 2700 a mano, porque Xcode estaba abierto. **Falta comprobarlo con el
+  próximo `pod install`**: debe imprimir «LastUpgradeCheck subido a 2700 (Pods.xcodeproj)».
+
 ### 2026-12-23 — 1.0.38+48: Flutter 3.50.4 y un binario cortado que se paró a tiempo (Linux)
 
 Misma versión para las dos tiendas, SIN publicar. Carlos ya había publicado la 1.0.37+46 en Apple y subido la
