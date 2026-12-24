@@ -14,12 +14,19 @@ el 2026-09-28. **Llaves de producción puestas** (confirmado por Carlos el 2026-
 el `.env` del backend). Ese día los conceptos del EF2 ya llegaban a un tutor normal en el Oppo. Falta
 ver el primer cobro real de producción por OpenPay desde la app.
 
+### 2026-12-24 — El mismo aviso, ahora en Runner.xcodeproj (Mac)
+
+- `project.pbxproj` seguía en `LastUpgradeCheck = 2700` con Xcode 27.3 (2730); el scheme ya estaba en 2730.
+- Subido a **2730** en el Runner, en Pods, en `LAST_UPGRADE_MINIMO` (Podfile) y en `TARGET_VERSION`
+  (`build_ios.sh`). Ningún ajuste de compilación cambia. `pod install` pasado: sube Pods de 1600 a
+  2730 él solo y actualiza el checksum de `Podfile.lock`. Confirmado en Xcode: el aviso ya no sale.
+
 ### 2026-12-23 — Aviso «Update to recommended settings» de Pods.xcodeproj (Mac)
 
 - CocoaPods 1.17.0 genera `Pods.xcodeproj` con `LastUpgradeCheck = 1600` y el Podfile solo subía el del
   Runner. Ahora el `post_install` sube también el de Pods a `LAST_UPGRADE_MINIMO`.
-- Al proyecto ya generado se le puso 2700 a mano, porque Xcode estaba abierto. **Falta comprobarlo con el
-  próximo `pod install`**: debe imprimir «LastUpgradeCheck subido a 2700 (Pods.xcodeproj)».
+- Al proyecto ya generado se le puso 2700 a mano, porque Xcode estaba abierto. Comprobado el 2026-12-24
+  con un `pod install`: imprime «LastUpgradeCheck subido a 2730 (Pods.xcodeproj)».
 
 ### 2026-12-23 — 1.0.38+48: Flutter 3.50.4 y un binario cortado que se paró a tiempo (Linux)
 

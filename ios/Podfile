@@ -4,10 +4,10 @@ platform :ios, '15.0'
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
 
-# Suelo de LastUpgradeCheck / LastUpgradeVersion. 2700 = Xcode 27, el que hace falta para
-# iOS 27. El `post_install` de más abajo solo SUBE hasta aquí: si Xcode deja un valor mayor,
+# Suelo de LastUpgradeCheck / LastUpgradeVersion. 2730 = Xcode 27.3, el instalado en
+# la Mac. El `post_install` de más abajo solo SUBE hasta aquí: si Xcode deja un valor mayor,
 # se respeta. Al cambiar de Xcode, este número es lo único que hay que tocar.
-LAST_UPGRADE_MINIMO = '2700'
+LAST_UPGRADE_MINIMO = '2730'
 
 install! 'cocoapods', :warn_for_unused_master_specs_repo => false
 
@@ -162,7 +162,7 @@ post_install do |installer|
     # **Solo sube.** Si Xcode escribe un valor MAYOR (al aceptar "Update to recommended
     # settings", o simplemente por ser más nuevo), se respeta: bajárselo a la fuerza deja
     # el aviso amarillo de Xcode para siempre. LAST_UPGRADE_MINIMO es el suelo, no el
-    # valor fijo, y hoy vale 2700 (Xcode 27), que es el que necesita iOS 27.
+    # valor fijo, y hoy vale 2730 (Xcode 27.3), el instalado en la Mac.
     actual = runner_project.root_object.attributes['LastUpgradeCheck'].to_i
     if actual < LAST_UPGRADE_MINIMO.to_i
       runner_project.root_object.attributes['LastUpgradeCheck'] = LAST_UPGRADE_MINIMO

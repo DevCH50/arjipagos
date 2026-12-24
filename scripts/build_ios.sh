@@ -9,7 +9,7 @@
 #   ./scripts/build_ios.sh --no-codesign      # Build sin firma de código
 #
 # Este script envuelve `flutter build ios --release` y deja
-# LastUpgradeCheck/LastUpgradeVersion en 2700 (Xcode 27).
+# LastUpgradeCheck/LastUpgradeVersion en 2730 (Xcode 27.3).
 #
 # Es una red de seguridad, no un arreglo que haga falta hoy: Flutter 3.47 ya NO
 # degrada esos valores. Ver el bloque de abajo.
@@ -29,7 +29,7 @@ cd "$PROJECT_DIR"
 
 PBXPROJ="ios/Runner.xcodeproj/project.pbxproj"
 XCSCHEME="ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme"
-TARGET_VERSION="2700"
+TARGET_VERSION="2730"
 
 echo -e "${BLUE}============================================${NC}"
 echo -e "${BLUE}   Arjipagos - Build iOS${NC}"
@@ -52,7 +52,7 @@ flutter build ios --release "$@"
 # `sed` no encuentran nada que cambiar, y se conservan por si algún día se vuelve
 # a una versión de Flutter que sí los degrade.
 #
-# 2700 es Xcode 27. El `post_install` del Podfile aplica el mismo suelo en cada
+# 2730 es Xcode 27.3. El `post_install` del Podfile aplica el mismo suelo en cada
 # `pod install`; al cambiar de versión de Xcode hay que tocar TARGET_VERSION aquí
 # y LAST_UPGRADE_MINIMO en `ios/Podfile`.
 echo -e "\n${YELLOW}► Asegurando LastUpgradeCheck/LastUpgradeVersion en $TARGET_VERSION...${NC}"

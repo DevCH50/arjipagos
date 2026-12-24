@@ -402,7 +402,7 @@ plegar y desplegar.
 | Flutter con soporte de Xcode 27 | Hecho: desde la 3.47.4 (hoy 3.50.4), que además trae el arreglo de la pantalla blanca al depurar (#189284) |
 | Deployment target ≥ 15.0 (por debajo, el build falla con "Target Integrity") | Hecho: 15.0 en el proyecto y forzado en los pods por el `post_install` |
 | Plugins compatibles con escenas | Hecho: `firebase_messaging` 16.7.0, `local_auth_darwin` 2.0.4, `url_launcher_ios` 6.4.2, `webview_flutter_wkwebview` 3.26.1 |
-| `LastUpgradeCheck` / `LastUpgradeVersion` | 2700 / 2730 (Xcode 27.3 subió el segundo) |
+| `LastUpgradeCheck` / `LastUpgradeVersion` | 2730 los dos (Xcode 27.3) |
 
 **La primera vez tarda, y no está colgado.** Al conectar un iPhone con una versión de iOS que la Mac
 no ha visto, Xcode muestra *"Copying shared cache symbols from iPhone…"* y se trae unos **5.7 GB** a
@@ -551,8 +551,8 @@ Para deshacer cualquier cambio del catálogo: `git checkout ios/Runner/Assets.xc
 
 | Archivo           | Valor fijo                                    | Motivo                                           |
 | ----------------- | --------------------------------------------- | ------------------------------------------------ |
-| `project.pbxproj` | `LastUpgradeCheck = 2700`                     | Xcode 27, el que pide iOS 27. Es un **suelo**: si Xcode lo sube, se respeta |
-| `Runner.xcscheme` | `LastUpgradeVersion = "2700"`                 | Mismo motivo                                     |
+| `project.pbxproj` | `LastUpgradeCheck = 2730`                     | Xcode 27.3, el instalado en la Mac. Es un **suelo**: si Xcode lo sube, se respeta |
+| `Runner.xcscheme` | `LastUpgradeVersion = "2730"`                 | Mismo motivo                                     |
 | `AppDelegate.swift` | el delegate de `UNUserNotificationCenter` lo pone el **plugin** | Con `self` de delegate, `onMessage` no llega a Dart. Ver abajo |
 | `Runner.xcscheme` | `LaunchAction buildConfiguration = "Release"`  | El botón Run instala un build AOT autónomo en el iPhone físico (sobrevive cerrar/reabrir). Flujo solo-dispositivo; no se usan simuladores |
 | `Runner.xcscheme` | `ArchiveAction buildConfiguration = "Release"` | El Archive/Distribute usa ESTA acción (no LaunchAction) |
@@ -698,7 +698,7 @@ consola): la app deja de decidir el color de la hora y la batería. Desde el 202
   ya no lo hace**: su migración se salta cualquier valor igual o superior a 1510 (comprobado en
   `xcode_project_object_version_migration.dart`, "Skip if the value is already at or above").
 - El `post_install` del `Podfile` mantiene el blindaje como red de seguridad, pero desde el
-  2026-09-17 **solo sube**: `LAST_UPGRADE_MINIMO` (hoy `2700`) es un suelo, y un valor mayor
+  2026-09-17 **solo sube**: `LAST_UPGRADE_MINIMO` (hoy `2730`) es un suelo, y un valor mayor
   escrito por Xcode se respeta. Bajárselo a la fuerza dejaría el aviso "Update to recommended
   settings" para siempre.
 - Al cambiar de versión de Xcode, tocar **solo** `LAST_UPGRADE_MINIMO` en el `Podfile` y
