@@ -35,8 +35,12 @@ ver el primer cobro real de producción por OpenPay desde la app.
 - **Android 7 (emulador), APK release contra Producción con CATutorP533, sin errores:** login vacío y normal,
   menú, los dos emisores, orden de pago, carrito, ticket PDF, Pagos Realizados, Facturas, Notificaciones,
   Configuraciones, sesión al reabrir y cierre de sesión. No se pulsó «Pagar».
-- **Sin probar:** Galaxy (conectado, pero lleva la 1.0.37+47 de Play: hay que desinstalarla o usar la prueba
-  interna), Oppo (no estaba en la red), iPhone y las pasarelas.
+- **Galaxy (Android 17) y Oppo (Android 16), el mismo APK, sin errores de la app:** desinstalada la 1.0.37+47
+  de Play con permiso de Carlos (se perdió la sesión). Login, menú, los dos emisores, selección y carrito,
+  ticket PDF, Pagos Realizados, Facturas, Notificaciones, Configuraciones, relanzamiento desde el lanzador y
+  sesión al reabrir. Los dos quedan con la sesión de CATutorP533 y nuestra firma: Play no los
+  actualizará encima, hay que desinstalar para volver a la versión de la tienda.
+- **Sin probar:** iPhone, las pasarelas, el tema oscuro, la biometría y los push en los teléfonos.
 
 ### 2026-12-24 — El mismo aviso, ahora en Runner.xcodeproj (Mac)
 
