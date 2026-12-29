@@ -219,7 +219,9 @@ haga falta**, desde ese directorio, sin preguntar.
 - La base es el PostgreSQL de la VM. Leer, sí: `vagrant ssh -c "cd /var/www/arjiapp && php artisan
   tinker --execute='…'"`. **Escribir en tablas de negocio o en la configuración, no**: lo hace Carlos
   desde la web (Admin → Configuración, p. ej. el modo mantenimiento).
-- Con la VM encendida el emulador de Android no arranca (VirtualBox ocupa KVM).
+- Con la VM encendida el emulador de Android no arranca (VirtualBox ocupa KVM) si no es por software, lento pero
+  suficiente para una pasada: `ANDROID_I_WANT_MY_TCG=yes emulator -avd Android7_API24 -accel off -no-window -no-snapshot
+  -gpu swiftshader_indirect` (2026-12-29).
 - Entrar a la VM no es «meterse al backend»: tocar el código de ArjiApp sigue necesitando que
   Carlos lo pida.
 

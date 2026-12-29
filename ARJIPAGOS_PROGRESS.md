@@ -46,6 +46,11 @@ estaba en ninguna tienda (las dos tienen la 1.0.37).
 - **Backend en Producción** (A24-j) con sus workers en RUNNING, según Carlos (2026-12-29).
 - **Actualizado el mismo día:** `archive` 4.8.3, `image` 4.15.1, `petitparser` y `xml` 7.4.0 (indirectos). Flutter 3.50.4 ya
   es la última estable; los saltos mayores siguen bloqueados (ver `CLAUDE.md`). Sin Liquid Glass.
+- **Binarios nuevos de la 1.0.38+48** (AAB sha256 `4f15bd9a436e…`, APK `e757978ebe2a…`; copia en `otros/release_1.0.38+48/`):
+  los dos verificadores pasan, apuntan a Producción y llevan la misma firma que los anteriores.
+- **Ese APK, contra Producción y sin pagar nada:** Galaxy y Oppo, instalado encima con la sesión intacta, las cinco pantallas
+  del menú; Oppo y Android 7 (emulador), con P533, lista, carrito y vuelta del segundo plano conservando la selección.
+  Sin cierres ni errores.
 - **⚠️ Los APK/AAB de la 1.0.38+48 anteriores al 2026-12-29 no llevan esto:** no subir esos.
 - **Falta:** el iPhone; en la Mac, `git pull`, limpieza, prueba y Archive. Y subir el AAB nuevo a Play.
 
