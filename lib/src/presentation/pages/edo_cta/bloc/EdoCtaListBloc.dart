@@ -5,6 +5,7 @@ import 'package:arjipagos/src/data/api/configuracion_adquira.dart';
 import 'package:arjipagos/src/core/utils/app_logger.dart';
 import 'package:arjipagos/src/core/utils/network_error_mapper.dart';
 import 'package:arjipagos/src/data/dataSource/local/SeleccionPagosStorage.dart';
+import 'package:arjipagos/src/domain/models/Alumno.dart';
 import 'package:arjipagos/src/domain/models/EstadoDeCuenta.dart';
 import 'package:arjipagos/src/domain/models/EstadosDeCuentaResponse.dart';
 import 'package:arjipagos/src/domain/models/PoliticaEmisor.dart';
@@ -15,6 +16,7 @@ import 'package:arjipagos/src/domain/utils/Resource.dart' as utils;
 import 'package:arjipagos/src/presentation/pages/edo_cta/bloc/EdoCtaListEvent.dart';
 import 'package:arjipagos/src/presentation/pages/edo_cta/bloc/EdoCtaListState.dart';
 import 'package:arjipagos/src/presentation/utils/GeneracionDeSesion.dart';
+import 'package:arjipagos/src/presentation/utils/RelecturaSilenciosa.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -26,7 +28,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// seleccionados se persisten vía
 /// [SeleccionPagosStorage], que también los comparte con el carrito.
 class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState>
-    with GeneracionDeSesion {
+    with GeneracionDeSesion, RelecturaSilenciosa {
   final EdoCtaUseCases edoCtaUseCases;
   final SeleccionPagosStorage seleccionStorage;
 
@@ -66,6 +68,7 @@ class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState>
     on<EdoCtaListInitialEvent>(_onInitial);
     on<EdoCtaListPagoConfirmadoEvent>(_onPagoConfirmado);
     on<EdoCtaListRefreshEvent>(_onRefresh);
+    on<EdoCtaListSincronizarEvent>(_onSincronizar);
     on<EdoCtaTogglePagoEvent>(_onTogglePago);
     on<EdoCtaLimpiarSeleccionEvent>(_onLimpiarSeleccion);
     on<EdoCtaRecargarSeleccionEvent>(_onRecargarSeleccion);
@@ -167,8 +170,65 @@ class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState>
     Emitter<EdoCtaListState> emit,
   ) {
     invalidarGeneracion();
+    reiniciarRelectura();
     emit(EdoCtaListState.initial(emisorFiscalId));
   }
+
+  /// Relee la lista sin que se note: ver [EdoCtaListSincronizarEvent].
+  Future<void> _onSincronizar(
+    EdoCtaListSincronizarEvent event,
+    Emitter<EdoCtaListState> emit,
+  ) => releer(
+    hayDatos: state.alumnos != null,
+    pedir: () =>
+        edoCtaUseCases.getEstadosDeCuenta.run(emisorFiscalId: emisorFiscalId),
+    // La selección se lee aquí y no antes de pedir: el usuario pudo marcar algo
+    // mientras tanto.
+    alRecibir: (data) async {
+      emit(
+        state.copyWith(
+          alumnos: data.alumnos,
+          response: data,
+          pagosSeleccionados: _depurar(state.pagosSeleccionados, data.alumnos),
+        ),
+      );
+      await _depurarGuardada(data.alumnos);
+    },
+  );
+
+  /// Quita también del almacén lo que ya no se puede pagar.
+  ///
+  /// Sin esto, si cancelan un cargo y luego lo reactivan, la lista enseña un
+  /// pago marcado y el carrito —que lee el almacén— vuelve a sacar los cuatro.
+  ///
+  /// Se depura lo guardado y no se escribe lo de memoria: con el carrito abierto,
+  /// lo que el usuario quite allí solo está en el almacén.
+  Future<void> _depurarGuardada(List<Alumno> alumnos) async {
+    final int generacion = generacionDeSesion;
+    final guardada = await seleccionStorage.cargar();
+    final vigente = _depurar(guardada, alumnos);
+    if (!esDeOtraSesion(generacion) &&
+        contarSeleccion(vigente) != contarSeleccion(guardada)) {
+      await seleccionStorage.guardar(vigente);
+    }
+  }
+
+  @override
+  void repetirRelectura() {
+    if (!isClosed) {
+      add(const EdoCtaListSincronizarEvent());
+    }
+  }
+
+  /// [depurarSeleccion] con la regla de orden de este emisor.
+  Map<int, Map<int, List<int>>> _depurar(
+    Map<int, Map<int, List<int>>> seleccion,
+    List<Alumno> alumnos,
+  ) => depurarSeleccion(
+    seleccion,
+    alumnos,
+    exigeOrdenAscendente: _politica.exigeOrdenAscendente,
+  );
 
   /// Refresca la lista de estados de cuenta.
   Future<void> _onRefresh(
@@ -189,6 +249,7 @@ class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState>
     bool limpiarSeleccion = false,
   }) async {
     final int generacion = generacionDeSesion;
+    empezarCargaVisible();
     try {
       emit(
         state.copyWith(
@@ -220,7 +281,7 @@ class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState>
             // Fuera lo que ya no se puede pagar. Solo en memoria: el almacén
             // lo depura el carrito, que es quien cobra, y así esta carga no
             // pisa lo que el usuario esté cambiando allí mientras tanto.
-            pagosSeleccionados: depurarSeleccion(
+            pagosSeleccionados: _depurar(
               state.pagosSeleccionados,
               data.alumnos,
             ),
@@ -239,6 +300,10 @@ class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState>
         tag: 'EdoCta',
       );
       emit(state.copyWith(isLoading: false, errorMessage: mensajeErrorRed(e)));
+    } finally {
+      if (!esDeOtraSesion(generacion)) {
+        terminarCargaVisible();
+      }
     }
   }
 
@@ -438,7 +503,7 @@ class EdoCtaListBloc extends Bloc<EdoCtaListEvent, EdoCtaListState>
       state.copyWith(
         pagosSeleccionados: alumnos == null
             ? pagosGuardados
-            : depurarSeleccion(pagosGuardados, alumnos),
+            : _depurar(pagosGuardados, alumnos),
       ),
     );
   }

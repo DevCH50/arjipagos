@@ -470,7 +470,7 @@ solo arreglos (`CupertinoMagnifier`, `CupertinoPicker`); su changelog no mencion
 **2026-12-04:** Flutter 3.50.1 y `cupertino_ui` sigue en 1.1.7, sin novedades.
 **2026-12-18:** Flutter 3.50.3 y `cupertino_ui` 1.1.8, solo arreglos
 (`CupertinoNavigationBarBackButton`, `CupertinoTextSelectionToolbar`); nada de Liquid Glass.
-**2026-12-23:** Flutter 3.50.4 y `cupertino_ui` 1.1.8, sin Liquid Glass en lo publicado. **Pero ya se está haciendo:** en
+**2026-12-23** (y revisado el 2026-12-29)**:** Flutter 3.50.4 y `cupertino_ui` 1.1.8, sin Liquid Glass en lo publicado. **Pero ya se está haciendo:** en
 `flutter/packages` tienen una rama `liquid_glass` y en diciembre pasaron a `main` los shaders, `ProgressiveBlur` y un
 `StyleVariant` interno (PR 13971, 13992, 13731, 14092). Sin fecha. Seguirlo en los issues 197365 y 196170 de `flutter/flutter`.
 Usarlo exigirá añadir `cupertino_ui`; la app es Material 3, así que no cambiará sola.
@@ -829,6 +829,24 @@ La app responde así:
   (`AuthRepositoryImpl.refrescarPerfil`) y lo pinta en el menú (`MenuPrincipalPerfilActualizado`).
   Un fallo no cambia nada. **No reescribe una sesión que se cerró durante la consulta**: el contador
   estático de cierres lo impide, porque una escritura tardía resucitaría al usuario que se fue.
+
+## Cargos en tiempo real: una señal, no los datos
+
+Desde el 2026-12-29 (1.0.38+48), si el colegio cambia un cargo, la app vuelve a pedir su lista. Plan en
+`PLAN_TIEMPO_REAL_CARGOS.md`; el del backend, en `ENCARGO_TIEMPO_REAL_CARGOS.md` (raíz de ArjiApp).
+
+- **`SincronizadorDeCargos`** (en el `builder`) decide cuándo: push silencioso `estado_cuenta`/`refrescar`, volver del
+  segundo plano (como mucho cada 10 s) y salir del pago. **Nunca con `pago_webview` en la pila.**
+- **`RelecturaSilenciosa`** es el mixin de los tres BLoC de cargos: una lectura a la vez, gana la carga visible y **un fallo no
+  se enseña**. Una carga nueva en esos BLoC tiene que llamar a `empezarCargaVisible()` y `terminarCargaVisible()`.
+- **La selección se depura en memoria y en el almacén.** Con solo la de memoria, la lista enseñaba 1 pago y el carrito 4.
+- **El carrito abre el WebView solo cuando `pagoData` es nuevo**, y un aviso nuevo actualiza el diálogo abierto. Sin eso,
+  una relectura abriría otro pago u otro diálogo encima.
+- **El alta del teléfono manda `version_app`.** El servidor solo manda la señal a versiones ≥ 1.0.38 que la envían: las
+  anteriores enseñarían un aviso vacío.
+- La señal **no protege el dinero**: eso lo hacen el servidor y `_revisarAntesDeCobrar`.
+
+Tests: `sincronizar_cargos_test.dart`, `sincronizador_de_cargos_test.dart` y `un_solo_webview_test.dart`.
 
 ## Modo mantenimiento: la app lo consulta en cuatro momentos
 

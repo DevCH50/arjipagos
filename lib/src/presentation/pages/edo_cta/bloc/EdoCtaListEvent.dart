@@ -25,6 +25,15 @@ class EdoCtaListPagoConfirmadoEvent extends EdoCtaListEvent {
   const EdoCtaListPagoConfirmadoEvent();
 }
 
+/// Los cargos pudieron cambiar en el colegio: relee la lista **en silencio**.
+///
+/// Lo manda `SincronizadorDeCargos`. A diferencia de [EdoCtaListRefreshEvent],
+/// no enseña el esqueleto de carga, conserva la selección que siga siendo válida
+/// y un fallo de red no abre ningún diálogo.
+class EdoCtaListSincronizarEvent extends EdoCtaListEvent {
+  const EdoCtaListSincronizarEvent();
+}
+
 /// Evento para refrescar la lista de estados de cuenta.
 class EdoCtaListRefreshEvent extends EdoCtaListEvent {
   const EdoCtaListRefreshEvent();

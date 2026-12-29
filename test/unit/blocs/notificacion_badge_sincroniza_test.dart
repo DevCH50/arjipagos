@@ -80,6 +80,25 @@ void main() {
       await bloc.close();
     });
 
+    test('un push silencioso ni lo sube ni entra en la lista', () async {
+      final canal = StreamController<RemoteMessage>();
+      final bloc = buildBloc(foreground: canal.stream);
+
+      for (final campania in ['estado_cuenta', 'perfil', 'banner']) {
+        canal.add(RemoteMessage(data: {
+          'campania': campania,
+          'accion': 'refrescar',
+        }));
+      }
+      await Future<void>.delayed(Duration.zero);
+
+      expect(globo, isEmpty);
+      expect(bloc.state.notificaciones, isEmpty);
+
+      await canal.close();
+      await bloc.close();
+    });
+
     test('al refrescar el contador toma el número del servidor', () async {
       when(() => mockGetCountNoLeidas.run()).thenAnswer((_) async => Success(6));
       final bloc = buildBloc();

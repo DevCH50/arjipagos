@@ -4,6 +4,7 @@ import 'package:arjipagos/src/core/utils/app_logger.dart';
 import 'package:arjipagos/src/core/utils/network_error_mapper.dart';
 import 'package:arjipagos/src/core/utils/html_utils.dart';
 import 'package:arjipagos/src/data/dataSource/local/BadgeIconoApp.dart';
+import 'package:arjipagos/src/data/dataSource/remote/services/FcmService.dart';
 import 'package:arjipagos/src/domain/models/notificacion/notificacion.dart';
 import 'package:arjipagos/src/domain/useCases/notificaciones/NotificacionUseCases.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart' as utils;
@@ -190,6 +191,17 @@ class NotificacionBloc extends Bloc<NotificacionEvent, NotificacionState>
       fecha: DateTime.now(),
       isRead: false,
     );
+
+    // Un push silencioso (`refrescar_banners`, el del perfil, el de los cargos)
+    // es una orden para la app, no un aviso: metería un renglón «ArjiPagos» en
+    // blanco y subiría el contador. No se mira [titulo], que nunca está vacío.
+    final bool esAviso =
+        idMensaje > 0 ||
+        hayCuerpo ||
+        textoVisibleDelPush(message).hayContenido;
+    if (!esAviso) {
+      return;
+    }
 
     add(NotificacionForegroundRecibidaEvent(notificacion: notificacion));
   }

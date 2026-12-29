@@ -13,6 +13,23 @@ class CarritoInitialEvent extends CarritoEvent {
   const CarritoInitialEvent();
 }
 
+/// Los cargos pudieron cambiar en el colegio: relee el carrito en silencio.
+///
+/// Lo manda `SincronizadorDeCargos`. Solo actúa con la pantalla abierta y sin un
+/// cobro en marcha: al abrir el carrito ya se pide la lista, y antes de cobrar
+/// manda la revisión previa.
+class CarritoSincronizarEvent extends CarritoEvent {
+  const CarritoSincronizarEvent();
+}
+
+/// El tutor cerró el diálogo de `CarritoState.avisoPrevio`: se borra.
+///
+/// Mientras el aviso sigue puesto, otro cambio lo sustituye en el diálogo que ya
+/// está abierto. Sin esto, tras cerrarlo no volvería a abrirse ninguno.
+class CarritoAvisoAtendidoEvent extends CarritoEvent {
+  const CarritoAvisoAtendidoEvent();
+}
+
 /// Evento para quitar un pago del carrito.
 class CarritoQuitarPagoEvent extends CarritoEvent {
   final int alumnoId;

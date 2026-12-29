@@ -21,6 +21,14 @@ class EdoCtaPagadosRefreshEvent extends EdoCtaPagadosEvent {
   const EdoCtaPagadosRefreshEvent();
 }
 
+/// Los pagos pudieron cambiar en el colegio —un cobro en caja, un pago
+/// revertido—: relee la lista en silencio y **sin pedir navegar**.
+///
+/// Lo manda `SincronizadorDeCargos`.
+class EdoCtaPagadosSincronizarEvent extends EdoCtaPagadosEvent {
+  const EdoCtaPagadosSincronizarEvent();
+}
+
 /// Llegó un push de pago exitoso (`campania: "pago"`).
 ///
 /// Recarga la lista desde el servidor —el pago es de hace segundos y la que hay

@@ -18,23 +18,42 @@ class CarritoBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<CarritoBloc, CarritoState>(
-      // Una vez por aviso: el estado lo conserva y sigue emitiendo por otras
-      // cosas.
-      listenWhen: (antes, ahora) =>
-          ahora.avisoPrevio != null && ahora.avisoPrevio != antes.avisoPrevio,
-      listener: (context, state) => mostrarAvisoPrevioCobro(
-        context,
-        aviso: state.avisoPrevio!,
-        emisorFiscalId: state.emisorFiscalActivo,
-      ),
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<CarritoBloc, CarritoState>(
+          // Solo cuando aparece. Si cambia con el diálogo abierto, es el propio
+          // diálogo quien se actualiza: abrir otro lo pondría encima.
+          listenWhen: (antes, ahora) =>
+              ahora.avisoPrevio != null && antes.avisoPrevio == null,
+          listener: (context, state) => mostrarAvisoPrevioCobro(
+            context,
+            aviso: state.avisoPrevio!,
+            emisorFiscalId: state.emisorFiscalActivo,
+          ),
+        ),
+        // Una vez por error, no por cada estado que lo siga llevando puesto.
+        BlocListener<CarritoBloc, CarritoState>(
+          listenWhen: (antes, ahora) =>
+              (ahora.errorMessage ?? '').isNotEmpty &&
+              ahora.errorMessage != antes.errorMessage,
+          listener: _mostrarDialogoError,
+        ),
+        // Una vez por cobro. `pagoData` sigue puesto mientras el WebView está
+        // abierto: sin esta condición, cualquier otro estado —una relectura de
+        // los cargos, por ejemplo— abriría un SEGUNDO formulario de cobro.
+        BlocListener<CarritoBloc, CarritoState>(
+          listenWhen: (antes, ahora) =>
+              ahora.pagoData != null &&
+              !identical(ahora.pagoData, antes.pagoData),
+          listener: _abrirPago,
+        ),
+      ],
       child: _buildContenido(),
     );
   }
 
   Widget _buildContenido() {
-    return BlocConsumer<CarritoBloc, CarritoState>(
-      listener: _onStateChange,
+    return BlocBuilder<CarritoBloc, CarritoState>(
       builder: (context, state) {
         if (state.isLoading) {
           return const CarritoLoadingWidget();
@@ -69,33 +88,26 @@ class CarritoBody extends StatelessWidget {
     );
   }
 
-  void _onStateChange(BuildContext context, CarritoState state) {
-    // Mostrar diálogo de error si existe
-    if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
-      _mostrarDialogoError(context, state);
-    }
-
-    // Navegar al WebView de pago
-    if (state.pagoData != null) {
-      // Ruta NO restaurable a propósito: reabrir sola una sesión de pago con
-      // la URL, los parámetros y el token de antes del reciclado es peligroso.
-      // Si Android recicla el proceso durante el pago, el usuario vuelve al
-      // carrito y decide él si reintenta.
-      Navigator.pushNamed(
-        context,
-        'pago_webview',
-        arguments: PagoWebViewArgs(
-          url: state.pagoData!['url'] as String,
-          params: Map<String, String>.from(state.pagoData!['params']),
-          token: state.pagoData!['token'] as String,
-          // Para que el WebView avise al carrito correcto y vuelva a la
-          // pantalla correcta al terminar.
-          emisorFiscalId: state.emisorFiscalActivo,
-          // Solo lo trae OpenPay; en Adquira no existe y queda en null.
-          orderId: state.pagoData!['orderId'] as String?,
-        ),
-      );
-    }
+  /// Abre el WebView con el cobro que acaba de prepararse.
+  void _abrirPago(BuildContext context, CarritoState state) {
+    // Ruta NO restaurable a propósito: reabrir sola una sesión de pago con
+    // la URL, los parámetros y el token de antes del reciclado es peligroso.
+    // Si Android recicla el proceso durante el pago, el usuario vuelve al
+    // carrito y decide él si reintenta.
+    Navigator.pushNamed(
+      context,
+      'pago_webview',
+      arguments: PagoWebViewArgs(
+        url: state.pagoData!['url'] as String,
+        params: Map<String, String>.from(state.pagoData!['params']),
+        token: state.pagoData!['token'] as String,
+        // Para que el WebView avise al carrito correcto y vuelva a la
+        // pantalla correcta al terminar.
+        emisorFiscalId: state.emisorFiscalActivo,
+        // Solo lo trae OpenPay; en Adquira no existe y queda en null.
+        orderId: state.pagoData!['orderId'] as String?,
+      ),
+    );
   }
 
   void _mostrarDialogoError(BuildContext context, CarritoState state) {

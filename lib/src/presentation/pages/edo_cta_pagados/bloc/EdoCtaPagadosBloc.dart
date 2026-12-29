@@ -8,6 +8,7 @@ import 'package:arjipagos/src/domain/utils/Resource.dart' as utils;
 import 'package:arjipagos/src/presentation/pages/edo_cta_pagados/bloc/EdoCtaPagadosEvent.dart';
 import 'package:arjipagos/src/presentation/pages/edo_cta_pagados/bloc/EdoCtaPagadosState.dart';
 import 'package:arjipagos/src/presentation/utils/GeneracionDeSesion.dart';
+import 'package:arjipagos/src/presentation/utils/RelecturaSilenciosa.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -28,7 +29,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// del pago. Con `alumno_id` basta — la app pide el ticket por su propia API
 /// autenticada, que es lo que ya hace esta pantalla.
 class EdoCtaPagadosBloc extends Bloc<EdoCtaPagadosEvent, EdoCtaPagadosState>
-    with GeneracionDeSesion {
+    with GeneracionDeSesion, RelecturaSilenciosa {
   final EdoCtaPagadosUseCases edoCtaPagadosUseCases;
 
   StreamSubscription<RemoteMessage>? _fcmPrimerPlanoSub;
@@ -52,6 +53,7 @@ class EdoCtaPagadosBloc extends Bloc<EdoCtaPagadosEvent, EdoCtaPagadosState>
   }) : super(EdoCtaPagadosState.initial()) {
     on<EdoCtaPagadosInitialEvent>(_onInitial);
     on<EdoCtaPagadosRefreshEvent>(_onRefresh);
+    on<EdoCtaPagadosSincronizarEvent>(_onSincronizar);
     on<EdoCtaPagadosPushRecibidoEvent>(_onPushRecibido);
     on<EdoCtaPagadosNavegacionAtendidaEvent>(_onNavegacionAtendida);
     on<EdoCtaPagadosDestacadoAtendidoEvent>(_onDestacadoAtendido);
@@ -185,12 +187,30 @@ class EdoCtaPagadosBloc extends Bloc<EdoCtaPagadosEvent, EdoCtaPagadosState>
     await _cargarPagosRealizados(emit);
   }
 
+  /// Relee la lista sin que se note: ver [EdoCtaPagadosSincronizarEvent].
+  Future<void> _onSincronizar(
+    EdoCtaPagadosSincronizarEvent event,
+    Emitter<EdoCtaPagadosState> emit,
+  ) => releer(
+    hayDatos: state.alumnos != null,
+    pedir: () => edoCtaPagadosUseCases.getEstadosDeCuentaPagados.run(),
+    alRecibir: (data) => emit(state.copyWith(alumnos: data.alumnos)),
+  );
+
+  @override
+  void repetirRelectura() {
+    if (!isClosed) {
+      add(const EdoCtaPagadosSincronizarEvent());
+    }
+  }
+
   /// Consulta los pagos realizados y emite el estado correspondiente.
   ///
   /// Lo que llegue después de un cierre de sesión se descarta: ver
   /// [GeneracionDeSesion].
   Future<void> _cargarPagosRealizados(Emitter<EdoCtaPagadosState> emit) async {
     final int generacion = generacionDeSesion;
+    empezarCargaVisible();
     try {
       emit(state.copyWith(isLoading: true, errorMessage: null));
 
@@ -226,6 +246,10 @@ class EdoCtaPagadosBloc extends Bloc<EdoCtaPagadosEvent, EdoCtaPagadosState>
         isLoading: false,
         errorMessage: mensajeErrorRed(e),
       ));
+    } finally {
+      if (!esDeOtraSesion(generacion)) {
+        terminarCargaVisible();
+      }
     }
   }
 
@@ -238,6 +262,7 @@ class EdoCtaPagadosBloc extends Bloc<EdoCtaPagadosEvent, EdoCtaPagadosState>
     Emitter<EdoCtaPagadosState> emit,
   ) {
     invalidarGeneracion();
+    reiniciarRelectura();
     emit(EdoCtaPagadosState.initial());
   }
 }

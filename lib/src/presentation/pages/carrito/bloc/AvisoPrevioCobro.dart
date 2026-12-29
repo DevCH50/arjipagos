@@ -8,6 +8,10 @@ enum MotivoAvisoPrevio {
   /// Los cargos siguen ahí, pero suman otra cantidad.
   importeCambio,
 
+  /// Lo mismo, pero el cambio llegó con el carrito abierto y nadie estaba
+  /// pagando: solo se informa, sin ofrecer «Continuar» con un cobro.
+  importeActualizado,
+
   /// No se pudo consultar al servidor: sin red, tiempo agotado, error.
   sinVerificar,
 }
@@ -30,7 +34,8 @@ class AvisoPrevioCobro extends Equatable {
 
   final MotivoAvisoPrevio motivo;
 
-  /// Totales antes y después. Solo con [MotivoAvisoPrevio.importeCambio].
+  /// Totales antes y después. Solo con [MotivoAvisoPrevio.importeCambio] e
+  /// [MotivoAvisoPrevio.importeActualizado].
   final double totalAnterior;
   final double totalNuevo;
 

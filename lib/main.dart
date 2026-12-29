@@ -27,6 +27,7 @@ import 'package:arjipagos/src/presentation/utils/RutaActualObserver.dart';
 import 'package:arjipagos/src/presentation/widgets/ActualizacionObserver.dart';
 import 'package:arjipagos/src/presentation/widgets/CerrojoBiometrico.dart';
 import 'package:arjipagos/src/presentation/widgets/SesionObserver.dart';
+import 'package:arjipagos/src/presentation/widgets/SincronizadorDeCargos.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart' show MultiBlocProvider;
@@ -143,7 +144,10 @@ class MyApp extends StatelessWidget {
               // diálogo también quede tapado mientras haya que identificarse.
               child: SesionObserver(
                 // Vigila que la versión instalada no haya quedado obsoleta.
-                child: ActualizacionObserver(child: child!),
+                child: ActualizacionObserver(
+                  // Relee los cargos cuando el colegio cambia alguno.
+                  child: SincronizadorDeCargos(child: child!),
+                ),
               ),
             ),
           );

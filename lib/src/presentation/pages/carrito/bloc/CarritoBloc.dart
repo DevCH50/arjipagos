@@ -20,6 +20,7 @@ import 'package:arjipagos/src/presentation/pages/carrito/bloc/AvisoPrevioCobro.d
 import 'package:arjipagos/src/presentation/pages/carrito/bloc/CarritoEvent.dart';
 import 'package:arjipagos/src/presentation/pages/carrito/bloc/CarritoState.dart';
 import 'package:arjipagos/src/presentation/utils/GeneracionDeSesion.dart';
+import 'package:arjipagos/src/presentation/utils/RelecturaSilenciosa.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// BLoC para manejar el carrito de compras.
@@ -27,7 +28,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// Carga los pagos seleccionados desde el storage y permite
 /// quitar items, limpiar el carrito y procesar el pago.
 class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
-    with GeneracionDeSesion {
+    with GeneracionDeSesion, RelecturaSilenciosa {
   final SeleccionPagosStorage _seleccionStorage;
   final AuthUseCases _authUseCases;
   final EdoCtaUseCases _edoCtaUseCases;
@@ -46,6 +47,10 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
   /// de un cobro que ya no espera nadie se reconoce y se descarta.
   int _cobroEnCurso = 0;
 
+  /// Si la pantalla del carrito está abierta. Este BLoC le sobrevive, y releer
+  /// sin ella gastaría el aviso cuando no hay nadie para verlo.
+  bool _abierto = false;
+
   CarritoBloc({
     required SeleccionPagosStorage seleccionStorage,
     required AuthUseCases authUseCases,
@@ -61,6 +66,8 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
        _openpayService = openpayService ?? OpenpayService(authUseCases),
        super(CarritoState(emisorFiscalActivo: emisorFiscalId)) {
     on<CarritoInitialEvent>(_onInitial);
+    on<CarritoSincronizarEvent>(_onSincronizar);
+    on<CarritoAvisoAtendidoEvent>(_onAvisoAtendido);
     on<CarritoQuitarPagoEvent>(_onQuitarPago);
     on<CarritoLimpiarEvent>(_onLimpiar);
     on<CarritoPagarEvent>(_onPagar);
@@ -89,6 +96,7 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
     Emitter<CarritoState> emit,
   ) {
     _cobroEnCurso++;
+    _abierto = false;
     emit(
       state.copyWith(
         isProcesandoPago: false,
@@ -105,6 +113,8 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
   ) async {
     // Ver [GeneracionDeSesion]: si se cierra sesión mientras espera, se calla.
     final int generacion = generacionDeSesion;
+    _abierto = true;
+    empezarCargaVisible();
     emit(
       state.copyWith(
         isLoading: true,
@@ -142,7 +152,7 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
 
         // Lo guardado puede llevar cargos que ya se pagaron o que quedaron en
         // «Solo caja»: salen del carrito, también en disco, y se avisa.
-        final vigentes = depurarSeleccion(pagosSeleccionados, alumnos);
+        final vigentes = _depurar(pagosSeleccionados, alumnos);
         final bool salioAlguno =
             contarSeleccion(vigentes) != contarSeleccion(pagosSeleccionados);
         if (salioAlguno) {
@@ -203,6 +213,110 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
           errorDeCarga: mensaje,
         ),
       );
+    } finally {
+      if (!esDeOtraSesion(generacion)) {
+        terminarCargaVisible();
+      }
+    }
+  }
+
+  /// [depurarSeleccion] con la regla de orden de este emisor.
+  Map<int, Map<int, List<int>>> _depurar(
+    Map<int, Map<int, List<int>>> seleccion,
+    List<Alumno> alumnos,
+  ) => depurarSeleccion(
+    seleccion,
+    alumnos,
+    exigeOrdenAscendente: ConfiguracionAdquira.para(
+      emisorFiscalId,
+    ).politica.exigeOrdenAscendente,
+  );
+
+  /// `true` si ahora mismo se pueden cambiar los cargos por debajo del tutor:
+  /// carrito abierto, sin cobro en marcha y sin un error a medio leer.
+  bool get _sePuedeActualizar =>
+      _abierto &&
+      !state.isProcesandoPago &&
+      state.pagoData == null &&
+      state.errorMessage == null;
+
+  /// Relee los cargos con el carrito abierto. Ver [CarritoSincronizarEvent].
+  ///
+  /// Con un cobro en marcha no hace nada, ni al pedir ni al recibir: la revisión
+  /// previa ya lee la lista, y al salir del pago el sincronizador vuelve a avisar.
+  Future<void> _onSincronizar(
+    CarritoSincronizarEvent event,
+    Emitter<CarritoState> emit,
+  ) => releer(
+    hayDatos: _sePuedeActualizar && state.cantidadPagos > 0,
+    pedir: () =>
+        _edoCtaUseCases.getEstadosDeCuenta.run(emisorFiscalId: emisorFiscalId),
+    alRecibir: (data) async {
+      if (_sePuedeActualizar) {
+        await _aplicarCambios(data.alumnos, emit);
+      }
+    },
+  );
+
+  /// Pone los [alumnos] recién leídos, saca del carrito lo que ya no se pueda
+  /// pagar y avisa si salió algo o si cambió el total.
+  Future<void> _aplicarCambios(
+    List<Alumno> alumnos,
+    Emitter<CarritoState> emit,
+  ) async {
+    final CarritoState antes = state;
+    final vigentes = _depurar(antes.pagosSeleccionados, alumnos);
+    final CarritoState nuevo = antes.copyWith(
+      alumnos: alumnos,
+      pagosSeleccionados: vigentes,
+    );
+
+    final bool salioAlguno =
+        contarSeleccion(vigentes) !=
+            contarSeleccion(antes.pagosSeleccionados) ||
+        nuevo.cantidadPagos != antes.cantidadPagos;
+    AvisoPrevioCobro? aviso;
+    if (salioAlguno) {
+      aviso = const AvisoPrevioCobro(MotivoAvisoPrevio.cargosCambiaron);
+    } else if (_enCentavos(antes.totalAPagar) !=
+        _enCentavos(nuevo.totalAPagar)) {
+      aviso = AvisoPrevioCobro(
+        MotivoAvisoPrevio.importeActualizado,
+        totalAnterior: antes.totalAPagar,
+        totalNuevo: nuevo.totalAPagar,
+      );
+    }
+
+    // Si ya hay un aviso en pantalla, este lo sustituye en el mismo diálogo, que
+    // si no se quedaría con el total viejo. Salvo que aquel diga que salieron
+    // cargos: es lo más importante y un cambio de importe no lo tapa.
+    final bool seConserva =
+        !salioAlguno &&
+        antes.avisoPrevio?.motivo == MotivoAvisoPrevio.cargosCambiaron;
+    emit(seConserva ? nuevo : nuevo.copyWith(avisoPrevio: aviso));
+    if (salioAlguno) {
+      await _seleccionStorage.guardar(vigentes);
+    }
+  }
+
+  /// Para comparar importes: dos sumas de `double` iguales pueden diferir en el
+  /// último decimal.
+  int _enCentavos(double importe) => (importe * 100).round();
+
+  @override
+  void repetirRelectura() {
+    if (!isClosed) {
+      add(const CarritoSincronizarEvent());
+    }
+  }
+
+  /// El diálogo del aviso se cerró. Ver [CarritoAvisoAtendidoEvent].
+  void _onAvisoAtendido(
+    CarritoAvisoAtendidoEvent event,
+    Emitter<CarritoState> emit,
+  ) {
+    if (state.avisoPrevio != null) {
+      emit(state.copyWith(clearAvisoPrevio: true));
     }
   }
 
@@ -415,7 +529,7 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
     }
 
     final List<Alumno> alumnos = result.data.alumnos;
-    final vigentes = depurarSeleccion(state.pagosSeleccionados, alumnos);
+    final vigentes = _depurar(state.pagosSeleccionados, alumnos);
     final revisado = state.copyWith(
       alumnos: alumnos,
       pagosSeleccionados: vigentes,
@@ -445,11 +559,9 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
       return null;
     }
 
-    // En centavos: dos sumas de `double` iguales pueden diferir en el último
-    // decimal.
     final double anterior = state.totalAPagar;
     final double nuevo = revisado.totalAPagar;
-    if ((anterior * 100).round() != (nuevo * 100).round()) {
+    if (_enCentavos(anterior) != _enCentavos(nuevo)) {
       emit(
         revisado.copyWith(
           isProcesandoPago: false,
@@ -650,6 +762,8 @@ class CarritoBloc extends Bloc<CarritoEvent, CarritoState>
     Emitter<CarritoState> emit,
   ) {
     invalidarGeneracion();
+    reiniciarRelectura();
+    _abierto = false;
     emit(CarritoState(emisorFiscalActivo: emisorFiscalId));
   }
 }

@@ -60,6 +60,18 @@ class AppDurations {
   /// los parpadeos de primer plano no sean una petición cada uno.
   static const Duration intervaloRevisionPerfil = Duration(seconds: 30);
 
+  /// Tiempo mínimo entre dos relecturas de los cargos al volver del segundo
+  /// plano. Si se vuelve antes, no se pierde: se hace al cumplirse.
+  static const Duration intervaloSincronizarCargos = Duration(seconds: 10);
+
+  /// Margen para juntar en una sola relectura varias señales seguidas del
+  /// servidor (quien cancela seis cargos manda más de una).
+  static const Duration agruparSenalesCargos = Duration(milliseconds: 400);
+
+  /// Tope de la espera al azar que puede pedir el servidor (`dispersion_s`)
+  /// cuando un cambio toca a todo el colegio.
+  static const int maxDispersionCargosSegundos = 120;
+
   /// Pausa tras navegar al login antes de abrir el aviso de sesión terminada:
   /// el `removeUntil` de esa navegación se llevaría un diálogo abierto a la vez.
   static const Duration esperaTrasNavegacion = Duration(milliseconds: 300);

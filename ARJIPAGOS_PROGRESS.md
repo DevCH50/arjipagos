@@ -14,6 +14,41 @@ el 2026-09-28. **Llaves de producción puestas** (confirmado por Carlos el 2026-
 el `.env` del backend). Ese día los conceptos del EF2 ya llegaban a un tutor normal en el Oppo. Falta
 ver el primer cobro real de producción por OpenPay desde la app.
 
+### 2026-12-29 — Cargos en tiempo real: App y backend, probado en Android
+
+Plan en `PLAN_TIEMPO_REAL_CARGOS.md`. **Entra en la 1.0.38+48**, que se vuelve a compilar: aún no
+estaba en ninguna tienda (las dos tienen la 1.0.37).
+
+- **Relectura silenciosa** (`RelecturaSilenciosa`) en Estados de Cuenta, Pagos Realizados y Carrito: sin esqueleto,
+  conserva la selección válida y un fallo de red no enseña nada.
+- **`SincronizadorDeCargos`** decide cuándo: push `estado_cuenta`/`refrescar`, volver del segundo plano (máx. cada 10 s)
+  y salir del pago. Nunca con el pago abierto.
+- **Carrito:** si sale un cargo o cambia el total, avisa. Un cobro abre un solo WebView: antes, cualquier estado nuevo
+  con el pago abierto habría abierto otro.
+- **Selección sin huecos:** si reactivan un cargo anterior, salen los posteriores de su ámbito.
+- **Notificaciones:** un push silencioso ya no mete un aviso vacío ni sube el contador.
+- **Alta del teléfono:** manda `version_app`.
+- **Verificado:** 1365 tests en verde; `flutter analyze` solo da el aviso conocido de `material.dart`.
+- **Probado en el Galaxy (P811) y el Oppo contra la VM**, con un release de prueba y sin cambiar datos: al volver del
+  segundo plano la lista y el carrito releen y conservan la selección; con el formulario de BBVA abierto no se relee ni
+  se abre otro; al salir con la ✕ se relee. No se pagó nada. El modo depuración no se pudo usar: la descarga de sus piezas
+  se colgaba por la red lenta.
+- **Con cambios reales en Desarrollo** (P811; Galaxy en el carrito, Oppo en la lista): importe distinto, cancelar un cargo y
+  reactivarlo. La lista se corrige sola; el carrito avisa y quita lo que toca. Al reactivar octubre salieron noviembre y
+  diciembre, por el hueco. Los cargos quedaron como estaban (solo cambió `updated_at`; queda rastro en la bitácora).
+- **Dos fallos vistos en esa prueba y corregidos** (comprobados después en los teléfonos): un segundo cambio con el aviso
+  del carrito abierto ahora actualiza ese aviso; y la relectura de la lista limpia también la selección **guardada** —antes
+  solo la de memoria, y tras cancelar y reactivar un cargo la lista enseñaba 1 pago y el carrito 4—.
+- **«Solo caja», puesto por Carlos en la web:** con 4 colegiaturas marcadas y noviembre bloqueado, salen noviembre y
+  diciembre y quedan septiembre y octubre; el carrito avisa y la lista dice «Este pago se realiza en la escuela».
+- **Señal del servidor, probada en Desarrollo:** con la lista abierta en el Oppo y sin tocarlo, la App releyó a los ~2 s de
+  mandarle `estado_cuenta`/`refrescar`. Va solo a los teléfonos que mandan `version_app` ≥ 1.0.38, es decir, desde esta versión.
+- **Backend en Producción** (A24-j) con sus workers en RUNNING, según Carlos (2026-12-29).
+- **Actualizado el mismo día:** `archive` 4.8.3, `image` 4.15.1, `petitparser` y `xml` 7.4.0 (indirectos). Flutter 3.50.4 ya
+  es la última estable; los saltos mayores siguen bloqueados (ver `CLAUDE.md`). Sin Liquid Glass.
+- **⚠️ Los APK/AAB de la 1.0.38+48 anteriores al 2026-12-29 no llevan esto:** no subir esos.
+- **Falta:** el iPhone; en la Mac, `git pull`, limpieza, prueba y Archive. Y subir el AAB nuevo a Play.
+
 ### 2026-12-24 — Revisión completa antes de publicar la 1.0.38+48 (Linux)
 
 - **Carlos confirma que la 1.0.37+47 ya está publicada en Play:** la 1.0.38+48 ya se puede subir.
@@ -40,7 +75,11 @@ ver el primer cobro real de producción por OpenPay desde la app.
   ticket PDF, Pagos Realizados, Facturas, Notificaciones, Configuraciones, relanzamiento desde el lanzador y
   sesión al reabrir. Los dos quedan con la sesión de CATutorP533 y nuestra firma: Play no los
   actualizará encima, hay que desinstalar para volver a la versión de la tienda.
-- **Sin probar:** iPhone, las pasarelas, el tema oscuro, la biometría y los push en los teléfonos.
+- **Adquira en el Galaxy, sin pagar:** abre el formulario de BBVA con el importe y la referencia (`25951A0`)
+  correctos; la ✕ pregunta y vuelve al carrito con el pago. Selección vaciada al terminar.
+- **Sin probar:** iPhone, OpenPay (abrirlo ya crea un cobro pendiente en Producción), un cobro real, el tema
+  oscuro, la biometría y los push en los teléfonos.
+- **Falta:** subir el AAB a Play; en la Mac, `git pull`, limpieza, prueba en el iPhone y Archive.
 
 ### 2026-12-24 — El mismo aviso, ahora en Runner.xcodeproj (Mac)
 

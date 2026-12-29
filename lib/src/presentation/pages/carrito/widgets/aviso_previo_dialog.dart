@@ -5,6 +5,7 @@ import 'package:arjipagos/src/di/RegistroEmisores.dart';
 import 'package:arjipagos/src/presentation/pages/carrito/bloc/AvisoPrevioCobro.dart';
 import 'package:arjipagos/src/presentation/pages/carrito/bloc/CarritoBloc.dart';
 import 'package:arjipagos/src/presentation/pages/carrito/bloc/CarritoEvent.dart';
+import 'package:arjipagos/src/presentation/pages/carrito/bloc/CarritoState.dart';
 import 'package:arjipagos/src/presentation/pages/edo_cta/bloc/EdoCtaListEvent.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -19,6 +20,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// Con «Tus pagos cambiaron» se refresca además la lista del emisor. Con
 /// `EdoCtaListInitialEvent` y no con `Refresh`, que borraría la selección que
 /// sigue siendo válida.
+///
+/// Si el colegio cambia algo más con el diálogo abierto, el diálogo pasa a
+/// enseñar el aviso nuevo.
 Future<void> mostrarAvisoPrevioCobro(
   BuildContext context, {
   required AvisoPrevioCobro aviso,
@@ -34,8 +38,17 @@ Future<void> mostrarAvisoPrevioCobro(
 
   final bool? pagar = await showDialog<bool>(
     context: context,
-    builder: (_) => AvisoPrevioDialog(aviso: aviso),
+    builder: (_) => BlocBuilder<CarritoBloc, CarritoState>(
+      bloc: carrito,
+      // Mientras se cierra, el aviso ya es nulo: se queda el último.
+      buildWhen: (_, ahora) => ahora.avisoPrevio != null,
+      builder: (_, estado) =>
+          AvisoPrevioDialog(aviso: estado.avisoPrevio ?? aviso),
+    ),
   );
+  // El carrito vive en el registro y nunca se cierra: vale aunque se haya
+  // salido de la pantalla.
+  carrito.add(const CarritoAvisoAtendidoEvent());
   if (pagar == true && context.mounted) {
     carrito.add(const CarritoPagarEvent());
   }
@@ -68,13 +81,16 @@ class AvisoPrevioDialog extends StatelessWidget {
 
   String get _titulo => switch (aviso.motivo) {
     MotivoAvisoPrevio.cargosCambiaron => AppStrings.carritoCargosCambiaronTitle,
-    MotivoAvisoPrevio.importeCambio => AppStrings.carritoImporteCambioTitle,
+    MotivoAvisoPrevio.importeCambio ||
+    MotivoAvisoPrevio.importeActualizado =>
+      AppStrings.carritoImporteCambioTitle,
     MotivoAvisoPrevio.sinVerificar => AppStrings.carritoSinVerificarTitle,
   };
 
   String get _mensaje => switch (aviso.motivo) {
     MotivoAvisoPrevio.cargosCambiaron => AppStrings.carritoCargosCambiaron,
-    MotivoAvisoPrevio.importeCambio =>
+    MotivoAvisoPrevio.importeCambio ||
+    MotivoAvisoPrevio.importeActualizado =>
       '${AppStrings.carritoImporteCambio}\n\n'
           '${AppStrings.carritoTotalAnterior} '
           '${formatearMonto(aviso.totalAnterior)}\n'
@@ -87,7 +103,8 @@ class AvisoPrevioDialog extends StatelessWidget {
   };
 
   List<Widget> _acciones(BuildContext context) {
-    if (aviso.motivo == MotivoAvisoPrevio.cargosCambiaron) {
+    if (aviso.motivo == MotivoAvisoPrevio.cargosCambiaron ||
+        aviso.motivo == MotivoAvisoPrevio.importeActualizado) {
       return [
         TextButton(
           onPressed: () => Navigator.pop(context, false),

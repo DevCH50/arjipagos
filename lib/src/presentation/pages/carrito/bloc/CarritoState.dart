@@ -95,6 +95,7 @@ class CarritoState extends Equatable {
     bool clearError = false,
     bool clearPagoData = false,
     bool clearErrorDeCarga = false,
+    bool clearAvisoPrevio = false,
   }) {
     return CarritoState(
       alumnos: alumnos ?? this.alumnos,
@@ -106,7 +107,9 @@ class CarritoState extends Equatable {
           ? null
           : (errorDeCarga ?? this.errorDeCarga),
       motivoFallo: clearError ? null : (motivoFallo ?? this.motivoFallo),
-      avisoPrevio: clearError ? null : (avisoPrevio ?? this.avisoPrevio),
+      avisoPrevio: clearError || clearAvisoPrevio
+          ? null
+          : (avisoPrevio ?? this.avisoPrevio),
       pagoData: clearPagoData ? null : (pagoData ?? this.pagoData),
       pagoExitoso: pagoExitoso ?? this.pagoExitoso,
       mensajeExito: mensajeExito ?? this.mensajeExito,

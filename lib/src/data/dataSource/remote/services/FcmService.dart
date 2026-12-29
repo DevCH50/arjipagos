@@ -10,6 +10,7 @@ import 'package:arjipagos/src/core/utils/html_utils.dart';
 import 'package:arjipagos/src/data/api/ApiConfig.dart';
 import 'package:arjipagos/src/data/api/SesionRevocada.dart';
 import 'package:arjipagos/src/data/api/endpoints.dart';
+import 'package:arjipagos/src/data/dataSource/local/VersionInstalada.dart';
 import 'package:arjipagos/src/domain/utils/Resource.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -276,6 +277,18 @@ class FcmService {
   // REGISTRO EN BACKEND (POST — al hacer login)
   // ============================================================================
 
+  /// Versión instalada (`1.0.38`), o `null` si no se pudo leer: es un dato
+  /// opcional y no puede impedir el alta del teléfono.
+  Future<String?> _leerVersionApp() async {
+    try {
+      final String version = (await leerVersionInstalada()).version;
+      return version.isEmpty ? null : version;
+    } catch (e) {
+      AppLogger.warning('No se pudo leer la versión: $e', tag: 'FCM');
+      return null;
+    }
+  }
+
   /// Registra el token FCM en el backend para asociarlo al usuario autenticado.
   ///
   /// Se llama justo después del login exitoso.
@@ -304,6 +317,7 @@ class FcmService {
       }
 
       final Uri url = ApiConfig.buildUri(Endpoints.dispositivoRegistrar);
+      final String? versionApp = await _leerVersionApp();
 
       // Solo el prefijo: basta para comprobar en el log que el id no cambia
       // entre arranques y sesiones, que es todo su sentido.
@@ -327,6 +341,9 @@ class FcmService {
               // El backend lo trata como opcional a propósito, para no romper a
               // las versiones publicadas que aún no lo mandan. Aquí siempre va.
               'device_id': deviceId,
+              // El servidor solo manda la señal de «relee tus cargos» a las
+              // versiones que la entienden. Sin versión, no se la manda.
+              'version_app': ?versionApp,
             }),
           )
           .timeout(AppDurations.httpTimeout);

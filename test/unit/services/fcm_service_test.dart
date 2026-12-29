@@ -20,6 +20,7 @@ import 'package:arjipagos/src/domain/utils/Resource.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 http.Client _responde(int status) =>
     MockClient((_) async => http.Response('{}', status));
@@ -76,6 +77,37 @@ void main() {
       );
 
       expect((result as Error).msg, AppStrings.errorConnection);
+    });
+
+    test('manda version_app cuando se puede leer', () async {
+      PackageInfo.setMockInitialValues(
+        appName: 'ArjiPagos',
+        packageName: 'mx.moriah.arjipagos',
+        version: '1.0.38',
+        buildNumber: '48',
+        buildSignature: '',
+      );
+      // El valor queda en una caché estática: sin esto se colaría en los demás.
+      addTearDown(() => PackageInfo.setMockInitialValues(
+            appName: '',
+            packageName: '',
+            version: '',
+            buildNumber: '',
+            buildSignature: '',
+          ));
+      Map<String, dynamic>? body;
+      await http.runWithClient(
+        () => service.registrarToken(
+            authToken: 'jwt',
+            fcmToken: 'fcm',
+            mobileType: 'android',
+            deviceId: 'dev-1'),
+        () => MockClient((http.Request request) async {
+          body = json.decode(request.body) as Map<String, dynamic>;
+          return http.Response('{}', 200);
+        }),
+      );
+      expect(body!['version_app'], '1.0.38');
     });
 
     test('manda el device_id en el body, junto a token y mobile_type', () async {
