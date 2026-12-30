@@ -14,6 +14,15 @@ el 2026-09-28. **Llaves de producción puestas** (confirmado por Carlos el 2026-
 el `.env` del backend). Ese día los conceptos del EF2 ya llegaban a un tutor normal en el Oppo. Falta
 ver el primer cobro real de producción por OpenPay desde la app.
 
+### 2026-12-30 — 1.0.38+48 compilada en la Mac y probada en el iPhone 17 (Mac)
+
+- `git pull` hasta `ab745db`, limpieza completa y `build_ios.sh` sin errores: 1.0.38 (48), SDK de iOS 27.3, firmada.
+  `LastUpgradeCheck` y `LastUpgradeVersion` siguen en 2730.
+- **Probada por Carlos en el iPhone 17: todo funciona bien.** La consola del arranque solo trae ruido ya conocido.
+- No se ejecutaron los tests en la Mac (pasaron en la Linux el 2026-12-29).
+- **1.0.38+48 publicada en la App Store** el mismo día (confirmado por Carlos).
+- **Falta:** en la Linux, subir a Play el AAB del 2026-12-29.
+
 ### 2026-12-29 — Cargos en tiempo real: App y backend, probado en Android
 
 Plan en `PLAN_TIEMPO_REAL_CARGOS.md`. **Entra en la 1.0.38+48**, que se vuelve a compilar: aún no
@@ -52,7 +61,7 @@ estaba en ninguna tienda (las dos tienen la 1.0.37).
   del menú; Oppo y Android 7 (emulador), con P533, lista, carrito y vuelta del segundo plano conservando la selección.
   Sin cierres ni errores.
 - **⚠️ Los APK/AAB de la 1.0.38+48 anteriores al 2026-12-29 no llevan esto:** no subir esos.
-- **Falta:** el iPhone; en la Mac, `git pull`, limpieza, prueba y Archive. Y subir el AAB nuevo a Play.
+- **Falta:** ver la entrada del 2026-12-30.
 
 ### 2026-12-24 — Revisión completa antes de publicar la 1.0.38+48 (Linux)
 
