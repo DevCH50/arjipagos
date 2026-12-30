@@ -21,7 +21,7 @@ ver el primer cobro real de producción por OpenPay desde la app.
 - **Probada por Carlos en el iPhone 17: todo funciona bien.** La consola del arranque solo trae ruido ya conocido.
 - No se ejecutaron los tests en la Mac (pasaron en la Linux el 2026-12-29).
 - **1.0.38+48 publicada en la App Store** el mismo día (confirmado por Carlos).
-- **Falta:** en la Linux, subir a Play el AAB del 2026-12-29.
+- **1.0.38+48 publicada también en Play** (confirmado por Carlos el 2026-12-30): las dos tiendas vuelven a ir a la par.
 
 ### 2026-12-29 — Cargos en tiempo real: App y backend, probado en Android
 
