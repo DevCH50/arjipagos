@@ -22,6 +22,9 @@ ver el primer cobro real de producción por OpenPay desde la app.
 - No se ejecutaron los tests en la Mac (pasaron en la Linux el 2026-12-29).
 - **1.0.38+48 publicada en la App Store** el mismo día (confirmado por Carlos).
 - **1.0.38+48 publicada también en Play** (confirmado por Carlos el 2026-12-30): las dos tiendas vuelven a ir a la par.
+- **Notificaciones con imagen: resuelto** (confirmado por Carlos el 2026-12-30). La imagen se ve al abrir el aviso
+  dentro de la app; el globo del sistema lleva solo texto. «Enviar Notificaciones» quita las imágenes, y un banner
+  con imagen le llega a todos: para probar con un solo usuario se envía desde `tinker`.
 
 ### 2026-12-29 — Cargos en tiempo real: App y backend, probado en Android
 
@@ -220,7 +223,7 @@ publicar. **Programado, con tests y probado en el Galaxy y el Oppo.**
   cuatro pantallas, notificaciones y un aviso con imagen; TLS bien) y, en debug con servidor simulado,
   candados, los tres avisos previos a Adquira, el 422 de OpenPay y un cartel de 3 MB. Sin errores. No se
   abrió ahí ninguna pasarela.
-- **Falta:** un push con imagen y la app abierta, el iPhone
+- **Falta** (el push con imagen y el iPhone, resueltos el 2026-12-30)**:** un push con imagen y la app abierta, el iPhone
   (la Mac tiene que pasar antes a Flutter 3.50.3) y decidir si se sube `version_minima`.
 
 ### 2026-12-18 — 1.0.37+46: Flutter 3.50.3 y paquetes al día (Linux)
