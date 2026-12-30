@@ -14,6 +14,30 @@ el 2026-09-28. **Llaves de producción puestas** (confirmado por Carlos el 2026-
 el `.env` del backend). Ese día los conceptos del EF2 ya llegaban a un tutor normal en el Oppo. Falta
 ver el primer cobro real de producción por OpenPay desde la app.
 
+### 2026-12-30 — 1.0.39+49: revisión completa y release (Linux)
+
+La 1.0.38+48 ya está en las dos tiendas, así que toca versión nueva, **la misma para Android e iOS. Sin publicar.**
+
+- **Lo único que cambia respecto a la 1.0.38:** `url_launcher_android` 6.3.35 → 6.3.36, que corrige un arranque en frío
+  más lento. Flutter ya estaba en la última estable (3.50.4) y no hay cambios de código en `lib/`.
+- **No se subió Firebase 5/17** (`firebase_core` 5.3.0, `firebase_messaging` 17.2.0). Trae cosas útiles: Kotlin integrado,
+  el `BOOL` de `scene:willConnectToSession:` en iOS y cada push una sola vez con la app abierta. Pero sube el SDK de iOS a 13
+  y hay que compilarlo y probar los avisos en la Mac: tarea aparte. El resto de saltos mayores, como dice `CLAUDE.md`.
+- **1365 tests en verde** antes y después; análisis sin errores ni warnings (149 `info`, todos por `material.dart`).
+- **AAB y APK compilados uno tras otro** (30-dic, 13:08), con los dos verificadores en verde. AAB sha256 `1110c479eac9…`,
+  APK `ffe583915f9d…`, en `build/`.
+- **Android 7 (emulador), con el APK de release contra Producción:** actualización encima de la 1.0.38 conservando la
+  sesión, instalación limpia, login vacío, erróneo y correcto, las cuatro pantallas, carrito, ticket, avisos y vuelta del
+  segundo plano. El botón «Actualizar» del aviso obligatorio —lo único que usa `url_launcher`— abre la tienda; se vio
+  con una compilación temporal marcada como 1.0.36.
+- **Galaxy (Android 17):** el mismo código, compilado aparte con otro identificador para no desinstalar la app de Play:
+  login, las cuatro pantallas, carrito, tema oscuro y segundo plano, sin errores. Ya se desinstaló.
+- **No se abrió ninguna pasarela** ni se probaron push ni biometría: nada de eso cambió.
+- **Falta:** el Oppo (estaba en uso) y el iPhone; en la Mac, `git pull`, limpieza, prueba y Archive; subir el AAB a Play.
+- **Visto de paso, ya venía de antes:** en pantallas pequeñas (360 × 640), al tocar «Usuario» en el login la pantalla baja
+  hasta el final y el campo queda oculto mientras se escribe. Es `LoginPage._scrollAlFinal`. En el Galaxy no pasa. Y al
+  cerrar sesión, las fotos de los alumnos se quedan en la caché del teléfono. Sin corregir: lo decide Carlos.
+
 ### 2026-12-30 — 1.0.38+48 compilada en la Mac y probada en el iPhone 17 (Mac)
 
 - `git pull` hasta `ab745db`, limpieza completa y `build_ios.sh` sin errores: 1.0.38 (48), SDK de iOS 27.3, firmada.
