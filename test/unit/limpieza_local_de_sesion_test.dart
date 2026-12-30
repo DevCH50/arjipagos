@@ -5,9 +5,11 @@
 /// una carpeta creada para el test, así que nada toca el disco real.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:arjipagos/src/data/dataSource/local/LimpiezaLocalDeSesion.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -69,9 +71,30 @@ void main() {
       () async {
     crear('ticket_1.pdf');
 
-    // Sin foto: ese paso se salta. La bandeja no tiene plugin en el test y
-    // su error se anota, no se propaga.
-    await expectLater(LimpiezaLocalDeSesion().limpiar(), completes);
+    // La caché falla a propósito, y la bandeja no tiene plugin en el test: los
+    // dos errores se anotan, no se propagan.
+    final limpieza = LimpiezaLocalDeSesion(
+      vaciarCacheEnDisco: () async => throw const FileSystemException('ocupado'),
+    );
+    await expectLater(limpieza.limpiar(), completes);
     expect(File('${temporal.path}/ticket_1.pdf').existsSync(), isFalse);
+  });
+
+  test('limpiar() vacía la caché de imágenes, en disco y en memoria', () async {
+    // Ahí se quedaban las fotos de los alumnos hasta la 1.0.38.
+    final ImageCache enMemoria = PaintingBinding.instance.imageCache;
+    enMemoria.putIfAbsent(
+      'foto-de-un-alumno',
+      () => OneFrameImageStreamCompleter(Completer<ImageInfo>().future),
+    );
+    expect(enMemoria.containsKey('foto-de-un-alumno'), isTrue);
+    int vaciados = 0;
+
+    await LimpiezaLocalDeSesion(
+      vaciarCacheEnDisco: () async => vaciados++,
+    ).limpiar();
+
+    expect(vaciados, 1);
+    expect(enMemoria.containsKey('foto-de-un-alumno'), isFalse);
   });
 }

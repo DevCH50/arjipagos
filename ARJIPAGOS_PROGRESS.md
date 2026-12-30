@@ -18,25 +18,37 @@ ver el primer cobro real de producción por OpenPay desde la app.
 
 La 1.0.38+48 ya está en las dos tiendas, así que toca versión nueva, **la misma para Android e iOS. Sin publicar.**
 
-- **Lo único que cambia respecto a la 1.0.38:** `url_launcher_android` 6.3.35 → 6.3.36, que corrige un arranque en frío
-  más lento. Flutter ya estaba en la última estable (3.50.4) y no hay cambios de código en `lib/`.
+- **Dependencias:** solo `url_launcher_android` 6.3.35 → 6.3.36, que corrige un arranque en frío más lento. Flutter ya
+  estaba en la última estable (3.50.4).
+- **Login en pantallas pequeñas, corregido.** Con el teclado abierto la pantalla bajaba hasta el final y en 360 × 640 el
+  campo «Usuario» quedaba oculto. Ahora `LoginPage._ajustarScrollAlTeclado` baja solo hasta el campo activo, y el botón
+  «Iniciar Sesión» se sigue viendo. Test: `test/widgets/login/login_teclado_test.dart`, que falla con el código anterior.
+- **Fotos de alumnos al cerrar sesión, corregido.** Se quedaban en la caché del teléfono: solo se intentaba borrar la del
+  tutor, con una dirección que no coincidía. `LimpiezaLocalDeSesion.olvidarImagenes` vacía la caché entera, en memoria y en
+  disco; los avisos se vuelven a descargar al entrar.
 - **No se subió Firebase 5/17** (`firebase_core` 5.3.0, `firebase_messaging` 17.2.0). Trae cosas útiles: Kotlin integrado,
   el `BOOL` de `scene:willConnectToSession:` en iOS y cada push una sola vez con la app abierta. Pero sube el SDK de iOS a 13
   y hay que compilarlo y probar los avisos en la Mac: tarea aparte. El resto de saltos mayores, como dice `CLAUDE.md`.
-- **1365 tests en verde** antes y después; análisis sin errores ni warnings (149 `info`, todos por `material.dart`).
-- **AAB y APK compilados uno tras otro** (30-dic, 13:08), con los dos verificadores en verde. AAB sha256 `1110c479eac9…`,
-  APK `ffe583915f9d…`, en `build/`.
-- **Android 7 (emulador), con el APK de release contra Producción:** actualización encima de la 1.0.38 conservando la
+- **1371 tests en verde** (6 nuevos); análisis sin errores ni warnings (150 `info`, todos por `material.dart`).
+- **AAB y APK compilados uno tras otro** con los dos verificadores en verde. AAB sha256 `3b1ef90e1e63…`, APK
+  `55e1d713478d…`, en `build/`. Sustituyen a los de las 13:08, que no llevaban los dos arreglos.
+- **Los dos arreglos, vistos en Android 7 con el APK final:** los dos campos quedan a la vista con el teclado abierto, y
+  las imágenes guardadas pasan de 3 a 0 al cerrar sesión.
+- **Android 7 (emulador), antes de los dos arreglos, contra Producción:** actualización encima de la 1.0.38 conservando la
   sesión, instalación limpia, login vacío, erróneo y correcto, las cuatro pantallas, carrito, ticket, avisos y vuelta del
   segundo plano. El botón «Actualizar» del aviso obligatorio —lo único que usa `url_launcher`— abre la tienda; se vio
   con una compilación temporal marcada como 1.0.36.
-- **Galaxy (Android 17):** el mismo código, compilado aparte con otro identificador para no desinstalar la app de Play:
+- **Galaxy (Android 17), también antes de los dos arreglos:** el mismo código, compilado aparte con otro identificador para no desinstalar la app de Play:
   login, las cuatro pantallas, carrito, tema oscuro y segundo plano, sin errores. Ya se desinstaló.
 - **No se abrió ninguna pasarela** ni se probaron push ni biometría: nada de eso cambió.
+- **Fotos de perfil privadas (el servidor ya las cerró), comprobado contra Producción el 30-dic a las 14:40:** las direcciones
+  públicas dan 403/404; `url_photo` llega relativa y sin `?`, y las 3 fotos de alumnos probadas (P533 y M30) abren con el enlace
+  firmado (27–30 KB); con la firma, el id, el tipo o la caducidad cambiados, 404. La app no necesita cambios.
+  **Sin ver en pantalla en Android:** el emulador estaba colgado y el Oppo en uso.
+- **Revisión completa del 30-dic (tarde), antes del commit:** 1371 tests en verde, 0 errores y 0 warnings; Flutter 3.50.4 sigue
+  siendo la última estable y `flutter pub upgrade` no cambia nada (solo quedan los saltos mayores bloqueados en `CLAUDE.md`).
+  iOS, solo configuración (aquí no se compila): icono sin huérfanos, `Info.plist`, esquema y delegate de avisos como deben.
 - **Falta:** el Oppo (estaba en uso) y el iPhone; en la Mac, `git pull`, limpieza, prueba y Archive; subir el AAB a Play.
-- **Visto de paso, ya venía de antes:** en pantallas pequeñas (360 × 640), al tocar «Usuario» en el login la pantalla baja
-  hasta el final y el campo queda oculto mientras se escribe. Es `LoginPage._scrollAlFinal`. En el Galaxy no pasa. Y al
-  cerrar sesión, las fotos de los alumnos se quedan en la caché del teléfono. Sin corregir: lo decide Carlos.
 
 ### 2026-12-30 — 1.0.38+48 compilada en la Mac y probada en el iPhone 17 (Mac)
 

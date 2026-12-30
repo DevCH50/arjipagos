@@ -107,12 +107,10 @@ Future<void> _cerrarSesion(BuildContext context) async {
   // Esta pasada la invalida. Es barata: cada BLoC emite su estado inicial.
   limpiarBlocs();
 
-  // Lo que queda fuera de la sesión guardada: descargas, foto en caché y avisos
+  // Lo que queda fuera de la sesión guardada: descargas, imágenes en caché y avisos
   // de la bandeja. Después del logout, para no retrasar la baja de FCM, que
   // necesita el token vivo. Nunca lanza: ver [LimpiezaLocalDeSesion].
-  await locator<LimpiezaLocalDeSesion>().limpiar(
-    urlFotoPerfil: authResponse?.user.pathImageProfile,
-  );
+  await locator<LimpiezaLocalDeSesion>().limpiar();
 }
 
 /// Devuelve a su estado inicial los BLoCs de datos que viven en la raíz.

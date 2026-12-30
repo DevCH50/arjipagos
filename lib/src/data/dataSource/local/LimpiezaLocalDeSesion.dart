@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:arjipagos/src/core/utils/app_logger.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -15,8 +16,10 @@ import 'package:path_provider/path_provider.dart';
 ///   `ticket_<folio>.pdf` y la pantalla de facturas el `.zip`, los dos en la
 ///   carpeta temporal **de la app**. Nadie los borraba: se quedaban hasta que el
 ///   sistema necesitara espacio, con los datos fiscales del usuario anterior.
-/// - **Su foto de perfil en caché.** Si la foto cambia en el servidor con la
-///   misma URL, la caché seguiría enseñando la vieja.
+/// - **Las imágenes en caché**, entre ellas las fotos de los alumnos. Se vacía
+///   entera y no foto a foto: hasta la 1.0.38 se intentaba borrar solo la del
+///   tutor por su dirección, que no coincidía con la guardada, y no se borraba
+///   ninguna. Las de los avisos se vuelven a descargar al entrar.
 /// - **Las notificaciones de la bandeja** y el número del icono. El número lo
 ///   pone a cero `NotificacionBloc` al vaciarse; aquí se quitan las de la
 ///   bandeja, que eran del usuario que se fue.
@@ -24,16 +27,22 @@ import 'package:path_provider/path_provider.dart';
 /// **Nada de esto puede impedir cerrar sesión.** Cada paso captura su error,
 /// lo anota y sigue: un archivo bloqueado o un plugin ausente no deja a nadie
 /// dentro. No borra nada que no sea del usuario: ni el `device_id`, ni la
-/// preferencia del bloqueo biométrico, ni la caché de los banners.
+/// preferencia del bloqueo biométrico.
 class LimpiezaLocalDeSesion {
+  /// [vaciarCacheEnDisco] solo se cambia en los tests.
+  LimpiezaLocalDeSesion({Future<void> Function()? vaciarCacheEnDisco})
+      : _vaciarCacheEnDisco = vaciarCacheEnDisco ??
+            (() => CachedNetworkImageProvider.defaultCacheManager.emptyCache());
+
+  final Future<void> Function() _vaciarCacheEnDisco;
+
   /// Extensiones de lo que la app descarga a la carpeta temporal.
   static const Set<String> _extensionesDescargadas = {'.pdf', '.zip'};
 
-  /// Ejecuta los tres pasos. [urlFotoPerfil] sale de la sesión que se cierra;
-  /// vacía o nula, ese paso se salta.
-  Future<void> limpiar({String? urlFotoPerfil}) async {
+  /// Ejecuta los tres pasos.
+  Future<void> limpiar() async {
     await borrarDescargas();
-    await olvidarFotoPerfil(urlFotoPerfil);
+    await olvidarImagenes();
     await quitarAvisosDeBandeja();
   }
 
@@ -62,15 +71,15 @@ class LimpiezaLocalDeSesion {
     }
   }
 
-  /// Saca la foto de perfil de la caché, en disco y en memoria.
-  Future<void> olvidarFotoPerfil(String? url) async {
-    if (url == null || url.isEmpty) {
-      return;
-    }
+  /// Vacía la caché de imágenes, en memoria y en disco.
+  Future<void> olvidarImagenes() async {
     try {
-      await CachedNetworkImage.evictFromCache(url);
+      PaintingBinding.instance.imageCache
+        ..clear()
+        ..clearLiveImages();
+      await _vaciarCacheEnDisco();
     } catch (e) {
-      AppLogger.warning('No se pudo olvidar la foto de perfil: $e', tag: 'Auth');
+      AppLogger.warning('No se pudo vaciar la caché de imágenes: $e', tag: 'Auth');
     }
   }
 

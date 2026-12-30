@@ -1263,7 +1263,7 @@ dos lados, y hacen falta los dos:
    por usuario **y** token, así que no toca a otro).
 
    Fuera de la memoria, `LimpiezaLocalDeSesion` borra los `.pdf`/`.zip` descargados (primer nivel
-   de la carpeta temporal), la foto de perfil de la caché y los avisos de la bandeja. **No se
+   de la carpeta temporal), la caché de imágenes entera —fotos de alumnos incluidas— y los avisos de la bandeja. **No se
    borran, a propósito,** el `device_id` ni la preferencia biométrica. Tampoco se dejó de hacer el
    `sharedPref.clear()` completo: la consulta de mantenimiento tras cerrar sesión depende de que
    borre su marca. Tests: `limpiar_sesion_descarta_cargas_test.dart` y
