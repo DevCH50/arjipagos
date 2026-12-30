@@ -44,11 +44,15 @@ La 1.0.38+48 ya está en las dos tiendas, así que toca versión nueva, **la mis
 - **Fotos de perfil privadas (el servidor ya las cerró), comprobado contra Producción el 30-dic a las 14:40:** las direcciones
   públicas dan 403/404; `url_photo` llega relativa y sin `?`, y las 3 fotos de alumnos probadas (P533 y M30) abren con el enlace
   firmado (27–30 KB); con la firma, el id, el tipo o la caducidad cambiados, 404. La app no necesita cambios.
-  **Sin ver en pantalla en Android:** el emulador estaba colgado y el Oppo en uso.
+  Vistas en pantalla en el Galaxy y el Oppo, en instalación limpia: Estados de Cuenta, Carrito y Pagos Realizados.
 - **Revisión completa del 30-dic (tarde), antes del commit:** 1371 tests en verde, 0 errores y 0 warnings; Flutter 3.50.4 sigue
   siendo la última estable y `flutter pub upgrade` no cambia nada (solo quedan los saltos mayores bloqueados en `CLAUDE.md`).
   iOS, solo configuración (aquí no se compila): icono sin huérfanos, `Info.plist`, esquema y delegate de avisos como deben.
-- **Falta:** el Oppo (estaba en uso) y el iPhone; en la Mac, `git pull`, limpieza, prueba y Archive; subir el AAB a Play.
+- **Código final probado en el Galaxy (Android 17) y el Oppo (Android 16)**, con una copia de otro identificador, ya
+  desinstalada: login con teclado, listas, carrito, facturas y cierre de sesión, sin errores; en el Galaxy, también ticket PDF,
+  «Otros pagos» y tema oscuro. No se abrió ninguna pasarela ni se probaron push ni biometría.
+- **AAB y APK recompilados tras el commit `23d9dfa`:** idénticos a los de arriba, con los dos verificadores en verde.
+- **Falta:** el iPhone; en la Mac, `git pull`, limpieza, prueba y Archive; subir el AAB a Play.
 
 ### 2026-12-30 — 1.0.38+48 compilada en la Mac y probada en el iPhone 17 (Mac)
 
